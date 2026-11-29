@@ -44,7 +44,7 @@ function Cp.Create()
 	f.icon:SetPoint("LEFT", 9, 0)
 	f.icon.tex = f.icon:CreateTexture(nil, "ARTWORK")
 	f.icon.tex:SetAllPoints()
-	f.icon.tex:SetTexture(St.MEDIA .. "icon")
+	f.icon.tex:SetTexture(St.MEDIA .. "minimap")   -- 24 px: the bold glyph, not the detailed app icon
 	f.icon:SetScript("OnClick", function() Cp.Toggle(false); ns.ToggleMain() end)
 	f.icon:SetScript("OnEnter", function() ns.Tip.Show(f, "Click: open the full window") end)
 	f.icon:SetScript("OnLeave", function() ns.Tip.Hide() end)

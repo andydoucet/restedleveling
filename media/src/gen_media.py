@@ -7,7 +7,10 @@ Sources (all generated for this project, no third-party art):
   logo_concept_v0.png  desk concept (grok-imagine): bedroll under a crescent moon (hero background)
   appicon_master.png   the app icon, generated for this addon (ILL-1299): golden hourglass, silver crescent moon,
                        blue moonlight sand. icon.tga (64: LDB feed, minimap button, datatext, addon list) and
-                       logo.tga (128) are straight Lanczos downsizes of it.
+                       logo.tga (128) are straight Lanczos downsizes of it; icon.tga is the addon-list icon.
+  minimap_master.png   the minimap / datatext glyph (gpt-image-2.6-flare): one bold golden crescent moon with a white
+                       sleep z on dark navy, made to read at the minimap button's 18 px. minimap.tga (64) is a
+                       contrast- and sharpness-boosted Lanczos downsize of it.
   stage_inn_src.png    grok-imagine-image-quality: tavern interior at night (detail-card stage, resting)
   stage_wild_src.png   grok-imagine-image-quality: forest road at night (detail-card stage, not resting)
   wood_src.png         grok-imagine-image-quality: seamless dark oak planks (Default-style title rail and body)
@@ -46,6 +49,12 @@ def vignette(img, strength=0.65):
             px[x, y] = int(255 * max(0.0, 1 - strength * min(1.0, (dx * dx + dy * dy) ** 0.9)))
     black = Image.new("RGB", (w, h), (0, 0, 0))
     return Image.composite(img.convert("RGB"), black, v)
+
+
+def minimap_icon(size, name):
+    src = Image.open(os.path.join(SRC, "minimap_master.png")).convert("RGBA")
+    src = ImageEnhance.Sharpness(ImageEnhance.Contrast(src).enhance(1.12)).enhance(1.6)
+    save(ImageEnhance.Sharpness(src.resize((size, size), Image.LANCZOS)).enhance(1.4), name)
 
 
 def appicon(size, name):
@@ -463,6 +472,7 @@ def hatch(size=32):
 if __name__ == "__main__":
     appicon(64, "icon.tga")
     appicon(128, "logo.tga")
+    minimap_icon(64, "minimap.tga")
     glyphs()
     hero_bg()
     stage("stage_inn_src.png", "stage_inn.tga")
