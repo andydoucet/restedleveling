@@ -73,7 +73,7 @@ function cases.minimap_clicks_and_tip()
 	local h = stubbedWorld()
 	local env = h.Env()
 	local feed = env.LibStub("LibDataBroker-1.1"):GetDataObjectByName("RestedLeveling")
-	T.has(feed.icon, "media\\icon", "the app icon")
+	T.has(feed.icon, "media\\minimap", "the bold minimap glyph, not the detailed app icon")
 	feed.OnClick(nil, "LeftButton")
 	T.ok(env.RestedLevelingMain:IsShown(), "left-click opens the window")
 	feed.OnClick(nil, "LeftButton")
@@ -290,7 +290,7 @@ function cases.toc_names_the_app_icon()
 	local toc = io.open("RestedLeveling.toc"):read("*a")
 	T.has(toc, "## IconTexture: Interface\\AddOns\\RestedLeveling\\media\\icon", "the addon list shows our icon")
 	T.lacks(toc, "## IconAtlas", "no atlas")
-	for _, f in ipairs({ "icon", "logo", "close", "chevron", "cog", "lock", "unlock" }) do
+	for _, f in ipairs({ "icon", "minimap", "logo", "close", "chevron", "cog", "lock", "unlock" }) do
 		local file = io.open("media/" .. f .. ".tga", "rb")
 		T.ok(file, "media/" .. f .. ".tga exists")
 		if file then file:close() end

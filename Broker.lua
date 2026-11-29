@@ -1,5 +1,5 @@
 -- Rested Leveling: LibDataBroker feed ("3 full | 2 resting | 1 outside", tooltip = mini roster) and the minimap
--- button (the app icon, shown by default with or without ElvUI; one switch, or /rlvl minimap, hides it). ElvUI
+-- button (a bold moon glyph, media/minimap; shown by default with or without ElvUI; one switch, or /rlvl minimap, hides it). ElvUI
 -- turns any LDB feed into a datatext by itself. Left-click: the window, right-click: our settings.
 
 local _, ns = ...
@@ -19,7 +19,7 @@ function Br.Text(rows)
 end
 
 Br.feed = LDB:NewDataObject("RestedLeveling", {
-	type = "data source", label = "Rested", text = "Rested Leveling", icon = St.MEDIA .. "icon",
+	type = "data source", label = "Rested", text = "Rested Leveling", icon = St.MEDIA .. "minimap",   -- bold moon + z: reads at the 18 px minimap size
 	OnClick = function(_, button)
 		if button == "RightButton" and ns.OpenOptions then ns.OpenOptions() else ns.ToggleMain() end
 	end,

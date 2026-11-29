@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+v1.3.2, a minimap button you can read:
+
+- The minimap button and the compact bar now use a bold glyph (a golden crescent moon with a white sleep z) made to
+  read at the minimap's 18 px. The detailed hourglass stays the addon-list icon and the Settings > About logo.
+
 v1.3.1 (ILL-1299 follow-up), a window that stays one size:
 
 - The list under the #1 card shows five characters, and the window keeps one height however many characters you
