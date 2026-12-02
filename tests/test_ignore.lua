@@ -226,6 +226,7 @@ function cases.logged_into_an_ignored_character()
 	T.ok(not cur.pill:IsShown(), "no red NOT RESTING chip")
 	T.ok(cur.ignored:IsShown(), "the strip says Ignored")
 	T.eq(cur.ignored:GetText(), "Ignored", "in muted words")
+	T.has(main.hero.steps[1].verb:GetText() or "", "log out here", "the plan never sends it to an inn")
 	state.rested = 0
 	h.Fire("PLAYER_XP_UPDATE")
 	local function toasted()

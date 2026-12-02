@@ -308,7 +308,9 @@ function Hero.Update(f, row, now, me, rows, empty)
 	-- The next step. Any "first, ..." is about the character you are on, never the one to play next.
 	local name = St.ClassText(c.class, c.full or "them")
 	local meName = me and St.ClassText(me.class, me.full or "this character") or nil
-	local s1, s2 = Wd.Steps(name, meName, ns.Snap.RestingNow(), empty)
+	-- An ignored character you are on (a bank alt) is never sent to an inn: it just logs out, wherever it is.
+	local settled = ns.Snap.RestingNow() or ns.MeIgnored()
+	local s1, s2 = Wd.Steps(name, meName, settled, empty)
 	f.cta:SetShown(s1 == nil)
 	for i, st in ipairs(f.steps) do
 		for _, k in ipairs({ "disc", "n", "text", "verb" }) do st[k]:SetShown(s1 ~= nil) end
@@ -318,7 +320,7 @@ function Hero.Update(f, row, now, me, rows, empty)
 		st.text:SetText(who or "")
 		st.verb:SetText(verb or "")
 	end
-	if not s1 then Hero.FitAction(f, Wd.Action(name, meName, ns.Snap.RestingNow(), empty)) end
+	if not s1 then Hero.FitAction(f, Wd.Action(name, meName, settled, empty)) end
 	f.open:SetLabel("View details")   -- the name is right above it
 	say(f, ns.Lines and ns.Lines.Short(row, now))   -- the joke; the action bar carries the decision
 	if fresh and not ns.DB().opts.reduceMotion then f.sweep:Play() end
