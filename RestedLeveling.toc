@@ -7,8 +7,8 @@
 ## X-License: GPL-3.0
 ## X-Website: https://github.com/andydoucet/restedleveling
 ## X-Credits: Builds on Rested Watch by doc_biddle (GPL-3.0): projection, calibration, Well Rested rank reader, sleeping-bag logic.
-# ## X-Curse-Project-ID: 000000
-# ## X-Wago-ID: xxxxxxxx
+## X-Curse-Project-ID: 1839776
+## X-Wago-ID: jK8WR46y
 ## SavedVariables: RestedLevelingDB
 ## OptionalDeps: ElvUI
 

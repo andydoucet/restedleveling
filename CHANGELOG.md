@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 (2026-12-02)
 
 v1.4 (ILL-1299 follow-up), ignore characters:
 
