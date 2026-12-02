@@ -38,6 +38,12 @@ function Cur.Create(parent, w, h)
 	f.left:SetWidth(C.value + Wg.VALUE_W - C.bar)
 	f.pill = Wg.Chip(f, 20)   -- the rows' chip, in the rows' STATE column
 	f.pill:SetPoint("RIGHT", f, "LEFT", X + C.chip + Wg.CHIP_W, 0)   -- the rows' right edge
+	-- An ignored character (a bank alt): a quiet word in the chip's place, not a red NOT RESTING.
+	f.ignored = Wg.Text(f, "label", nil, 13)
+	f.ignored:SetPoint("RIGHT", f.pill, "RIGHT", -8, 0)
+	f.ignored:SetText("Ignored")
+	St.Color(f.ignored, St.MUTED)
+	f.ignored:Hide()
 	f.detail = Wg.Text(f, "small", nil, 13)   -- under the name, in the text column
 	f.detail:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -3)
 	f.detail:SetWidth(C.bar - C.text - 10)
@@ -56,6 +62,7 @@ function Cur.Update(f)
 		f.left:SetText("")
 		f.detail:SetText("")
 		f.pill:Hide()
+		f.ignored:Hide()
 		return
 	end
 	local d = ns.DB()
@@ -65,8 +72,11 @@ function Cur.Update(f)
 	local state = me.atMax and "max" or (pct >= 1 and "full") or (pct >= ns.Model.NEAR and "near") or (resting and "resting" or "outside")
 	Wg.SetPortrait(f.portrait, me, true, state)
 	f.name:SetText(St.ClassText(me.class, me.full or "?") .. "|cffd4c4a8  ·  Lv " .. (me.level or "?") .. "|r")
-	f.pill:Show()
+	local ignored = ns.MeIgnored()
+	f.pill:SetShown(not ignored)
+	f.ignored:SetShown(ignored)
 	Wg.SetChip(f.pill, resting and "resting" or "outside", resting and "RESTING" or "NOT RESTING")
+	St.Paint(f.rail, "st_" .. (ignored and "max" or resting and "resting" or "outside"))
 	Wg.SetBubbleBar(f.bar, pct, "cur", false)   -- rest left in a neutral blue; the chip says where you are
 	if me.atMax then
 		f.left:SetText("Max level")
@@ -74,7 +84,6 @@ function Cur.Update(f)
 		return
 	end
 	-- Under the name: where it is (the chip already says whether that is resting).
-	St.Paint(f.rail, "st_" .. (resting and "resting" or "outside"))
 	f.detail:SetText(resting and (Wd.ShortPlace(me) or "Resting") or ("Outside  ·  " .. (me.zone or "the open world")))
 	-- The bar column: what is left (and the double-XP kills it buys), or, with nothing left, one plain line and no
 	-- empty track.

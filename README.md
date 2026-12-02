@@ -12,7 +12,9 @@ resting.
 
 - **PLAY NEXT.** The character at the top is the one to log in next, with the reason in plain words
   ("Full for 2d. 1.7 levels of double XP waiting."). Then the rest, best first: full (longest full on top), nearly
-  full, most double XP banked, empty, then max level and hidden characters, dimmed.
+  full, most double XP banked, empty, then max level characters, dimmed.
+- **Ignore bank alts.** Right-click a character (or use its card) and choose Ignore: it is greyed out in its own list
+  at the bottom, under IGNORED · N (click to fold it away), and never becomes #1, triggers an alert or gets counted.
 - **Colours with words.** Green full, yellow 90%+, orange resting, red logged out outside ("park me": log in,
   hearth, log out, it fills 4x faster). Every state also has an icon and a word, so colour is never the only cue.
 - **The character you're on** gets its own strip: rested XP left, roughly how many double-XP kills that is, and how
@@ -63,7 +65,7 @@ Limits (the game's, not the addon's):
 ## Commands
 
 `/rlvl` (or `/restedleveling`) opens the window. `/rlvl help` lists the rest: `list`, `target <level|off>`,
-`hide|show <name>`, `account <label>`, `link <Name>`, `sync`, `alerts [kind]`, `options`, `move`, `minimap`,
+`ignore|unignore <name>` (`hide|show` too), `account <label>`, `link <Name>`, `sync`, `alerts [kind]`, `options`, `move`, `minimap`,
 `ranks <0-5>`.
 
 ## How the numbers work

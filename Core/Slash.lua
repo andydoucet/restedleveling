@@ -45,17 +45,17 @@ ns.slash.target = function(arg)
 end
 ns.slashHelp[#ns.slashHelp + 1] = "/rlvl target <level|off> - characters at or above it drop to the bottom"
 
-local function setHidden(arg, on)
-	local d = ns.DB()
+-- /rlvl ignore|unignore <name> (hide|show still work: their 1.0 names).
+local function setIgnored(arg, on)
 	local keys = findChars(arg)
 	if #keys == 0 then U.Print("no character called " .. tostring(arg) .. ".") return end
-	for _, k in ipairs(keys) do d.hidden[k] = on or nil end
-	U.Print((arg or "?") .. (on and " hidden." or " shown."))
-	ns.Fire("ROSTER_CHANGED")
+	for _, k in ipairs(keys) do ns.SetIgnored(k, on) end
+	U.Print((arg or "?") .. (on and " ignored: greyed out, in the ignored list at the bottom." or " is no longer ignored."))
 end
-ns.slash.hide = function(arg) setHidden(arg, true) end
-ns.slash.show = function(arg) setHidden(arg, false) end
-ns.slashHelp[#ns.slashHelp + 1] = "/rlvl hide|show <name> - hide a character (it stays, dimmed, at the bottom)"
+ns.slash.ignore = function(arg) setIgnored(arg, true) end
+ns.slash.unignore = function(arg) setIgnored(arg, false) end
+ns.slash.hide, ns.slash.show = ns.slash.ignore, ns.slash.unignore
+ns.slashHelp[#ns.slashHelp + 1] = "/rlvl ignore|unignore <name> - ignore a character, e.g. a bank alt (or right-click it)"
 
 ns.slash.ranks = function(arg)
 	local c, n = ns.Me(), tonumber(arg)

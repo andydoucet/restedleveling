@@ -191,7 +191,12 @@ function Hero.Create(parent, w, h)
 	f.empty:SetWidth(w - 180)
 	f.empty:SetText("Log each alt in once. Park them in an inn. Your best-rested character rises to the top.")
 
-	f:SetScript("OnClick", function(self) if self.row and ns.ShowDetail then ns.ShowDetail(self.row.key) end end)
+	f:RegisterForClicks("LeftButtonUp", "RightButtonUp")   -- right-click: Ignore / Open details, like a roster row
+	f:SetScript("OnClick", function(self, button)
+		if not self.row then return end
+		if button == "RightButton" then ns.Menu.Open(self, self.row.key)
+		elseif ns.ShowDetail then ns.ShowDetail(self.row.key) end
+	end)
 	return f
 end
 
@@ -248,7 +253,7 @@ end
 function Hero.Update(f, row, now, me, rows, empty)
 	local fresh = f.row == nil or (row and f.row.key ~= row.key)
 	f.row = row
-	if not row or row.group == 5 then
+	if not row or row.group >= 5 then
 		setShown(f, false)
 		f.kicker:SetText("WELCOME")
 		f.name:SetText(me and St.ClassText(me.class, me.full) or "Rested Leveling")

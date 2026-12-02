@@ -176,6 +176,29 @@ local function makeStage(f)
 	s.plate:SetPoint("BOTTOMLEFT", s.sub, "TOPLEFT", -1, 3)
 	s.lookBox = ns.Look.CardControls(s)   -- "Save my look", under the bubble: the character you are on only
 	s.lookBox:SetPoint("BOTTOMLEFT", Card.BUBBLE_LEFT, Card.CONTROLS_BOTTOM)
+	-- Ignore / Stop ignoring, at the foot of the figure column, on the chip's line (any character, yours too: a bank
+	-- alt you are logged into is ignored from its own card).
+	s.ignore = St.MakeButton(s, 112, "Ignore", false, 22)
+	s.ignore:SetPoint("BOTTOMRIGHT", -12, 13)
+	s.ignore:SetFrameLevel(s.model:GetFrameLevel() + 2)   -- over the live model's frame
+	s.ignore:SetScript("OnClick", function(self)
+		if not self.key then return end
+		ns.SetIgnored(self.key, not ns.IsIgnored(self.key))
+		Card.UpdateIgnore(f)
+	end)
+	s.ignore:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		if ns.IsIgnored(self.key) then
+			GameTooltip:AddLine("Stop ignoring")
+			GameTooltip:AddLine("Back in the queue: it can be #1 again, and alerts and counts include it.", 1, 1, 1, true)
+		else
+			GameTooltip:AddLine("Ignore")
+			GameTooltip:AddLine("For a bank alt or anyone you don't level: greyed out in its own list at the bottom, "
+				.. "never #1, no alerts. Undo it here, by right-clicking it, or in the settings.", 1, 1, 1, true)
+		end
+		GameTooltip:Show()
+	end)
+	s.ignore:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	return s
 end
 
@@ -342,6 +365,18 @@ local function talk(f, hook, text)
 	f.stage.settle:Play()
 end
 
+-- The chip and the Ignore button, for the character on the card: on show, and again after Ignore is clicked.
+function Card.UpdateIgnore(f)
+	local s, row = f.stage, f.row
+	if not row then return end
+	row.ignored = ns.IsIgnored(f.key)
+	s.ignore.key = f.key
+	s.ignore:SetLabel(row.ignored and "Stop ignoring" or "Ignore")
+	if row.ignored then Wg.SetChip(s.chip, "max", Wd.IGNORED)
+	elseif f.isMe then Wg.SetChip(s.chip, "resting", "NOW PLAYING")
+	else Wg.SetChip(s.chip, row.state, Wd.Chip(row)) end
+end
+
 -- How rest fills, for the rest line's tooltip (Andy asked whether ~10 days from empty is right: it is).
 Card.REST_HELP = {
 	"How rest fills",
@@ -463,7 +498,8 @@ function Card.Show(key)
 	local days = math.floor(ago / 86400)
 	s.sub:SetText(("%sLevel %s %s %s\nSeen %s ago%s"):format(crest, c.level or "?", raceName, className,
 		days >= 1 and (days .. (days == 1 and " day" or " days")) or U.Long(ago), tag and ("  ·  " .. tag) or ""))
-	Wg.SetChip(s.chip, isMe and "resting" or state, isMe and "NOW PLAYING" or Wd.Chip(row))
+	f.key, f.row, f.isMe = key, row, isMe
+	Card.UpdateIgnore(f)
 	Wg.SetBubbleBar(f.bar, p and p.pct or 0, state, false)
 	-- Two deliberate lines: where and how much, then the real-life time to full.
 	local why = isMe and "This is the character you're on." or Wd.Why(row, now)

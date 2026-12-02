@@ -20,14 +20,14 @@ local MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", 
 
 -- Pure layout ---------------------------------------------------------------------------------------------------------
 
--- The lanes: every row with a projection (not max level or hidden), soonest full first, then by name. Each lane:
+-- The lanes: every row with a projection (not max level or ignored), soonest full first, then by name. Each lane:
 -- { row, left (s to full), frac (0..1 of the window), beyond (fills after the window), still (parked outside: not
 -- filling to speak of, so it sorts after every filling lane and is never "next", like Words.RowFull) }.
 function Tl.Lanes(rows, span)
 	span = span or Tl.SPAN
 	local out = {}
 	for _, r in ipairs(rows or {}) do
-		if r.p and r.group ~= 5 then
+		if r.p and r.group < 5 then
 			local left = r.p.left or 0
 			local still = r.state == "outside" and left > 0
 			out[#out + 1] = { row = r, left = left, frac = math.min(1, left / span), beyond = left > span, still = still }

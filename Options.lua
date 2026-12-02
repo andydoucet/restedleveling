@@ -18,8 +18,9 @@ O.SWITCHES = {
 		set = function(d, v) d.opts.minimap.hide = not v end, tip = "Also: /rlvl minimap" },
 	{ key = "compact", label = "Compact mode (one line of pips)", get = function(d) return d.opts.compact end,
 		set = function(_, v) if ns.Compact then ns.Compact.Toggle(v) end end },
-	{ key = "showGrey", label = "Show max level and hidden", get = function(d) return d.opts.showGrey ~= false end,
-		set = function(d, v) d.opts.showGrey = v end, tip = "Max level and hidden characters, dimmed, at the bottom" },
+	{ key = "showGrey", label = "Show max level characters", get = function(d) return d.opts.showGrey ~= false end,
+		set = function(d, v) d.opts.showGrey = v end,
+		tip = "Max level characters, dimmed, at the bottom. Ignored characters keep their own list either way." },
 	{ key = "bigger", label = "Bigger windows (after /reload)", get = function(d) return (tonumber(d.opts.scale) or 1) > 1 end,
 		set = function(d, v) d.opts.scale = v and 1.15 or nil end, tip = "115%, for high resolutions" },
 	{ key = "reduceMotion", label = "Reduce motion", get = function(d) return d.opts.reduceMotion end,
@@ -177,6 +178,56 @@ local function accounts(p)
 	p.link = ns.Link.Create(s, O.W - 8)
 end
 
+-- Ignored characters: each by name with a "Stop ignoring" button (rows rebuilt on refresh), or how to ignore one.
+O.IGNORED_ROW = 28
+local function ignored(p)
+	local s = section(p, "Ignored characters", 0)
+	p.ignSection, p.ignRows = s, {}
+	s.none = words(s, "Nobody ignored. Right-click a character in the roster (or use its card) to ignore a bank alt.", St.SECOND)
+	s.none:SetPoint("TOPLEFT", 4, -26)
+	s.none:SetWidth(O.W - 8)
+	s.none:SetWordWrap(true)
+end
+
+-- The ignored characters, by name.
+function O.IgnoredList()
+	local d, out = ns.DB(), {}
+	for key in pairs(d.hidden) do
+		local c = d.chars[key]
+		if c then out[#out + 1] = { key = key, c = c } end
+	end
+	table.sort(out, function(a, b) return (a.c.full or "") < (b.c.full or "") end)
+	return out
+end
+
+local function fillIgnored(p)
+	local s, list = p.ignSection, O.IgnoredList()
+	s.none:SetShown(#list == 0)
+	for i, it in ipairs(list) do
+		local r = p.ignRows[i]
+		if not r then
+			r = CreateFrame("Frame", nil, s)
+			r:SetSize(O.W - 8, O.IGNORED_ROW - 4)
+			r:SetPoint("TOPLEFT", 4, -24 - (i - 1) * O.IGNORED_ROW)
+			r.name = Wg.Text(r, "name", nil, 13)
+			r.name:SetPoint("LEFT", 0, 0)
+			r.meta = words(r, "", St.SECOND)
+			r.meta:SetPoint("LEFT", r.name, "RIGHT", 10, 0)
+			r.btn = St.MakeButton(r, 120, "Stop ignoring", false, 22)
+			r.btn:SetPoint("LEFT", 300, 0)   -- one column of buttons, whatever the name's length
+			r.btn:SetScript("OnClick", function(self) ns.SetIgnored(self.key, false) O.RefreshAll() end)
+			p.ignRows[i] = r
+		end
+		r.btn.key = it.key
+		r.name:SetText(St.ClassText(it.c.class, it.c.full or "?", true))
+		local tag = St.AccountTag(it.c)
+		r.meta:SetText(("Lv %d%s"):format(it.c.level or 0, tag and ("  ·  " .. tag) or ""))
+		r:Show()
+	end
+	for i = #list + 1, #p.ignRows do p.ignRows[i]:Hide() end
+	s:SetHeight(#list == 0 and (30 + s.none:GetStringHeight()) or (24 + #list * O.IGNORED_ROW))
+end
+
 local function alerts(p)
 	local list = {}
 	for _, sw in ipairs(O.SWITCHES) do if sw.alert then list[#list + 1] = sw end end
@@ -271,6 +322,7 @@ function O.Build(p, x0, y0, blizzard)
 	p.x0, p.y0, p.blizzard, p.sections, p.checks = x0, y0, blizzard, {}, {}
 	general(p)
 	accounts(p)
+	ignored(p)
 	alerts(p)
 	positions(p)
 	if not blizzard then about(p) end
@@ -318,6 +370,7 @@ function O.Refresh(p)
 	p.link:SetPoint("TOPLEFT", 4, -56 - row * 24)
 	ns.Link.Refresh(p.link)
 	s:SetHeight(86 + row * 24)
+	fillIgnored(p)
 	p.low:SetValue(d.opts.lowPct)
 	O.ShowLow(p.low)
 	local on = ns.Move.Active()

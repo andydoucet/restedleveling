@@ -283,6 +283,9 @@ end)
 -- Rows for display: everyone but the logged-in character, sorted play-next first, on the shown account(s) only
 -- (hero, roster, compact, datatext, timeline). The account filter is a view filter: alerts pass allAccounts, so a fill
 -- or "play next" is never held back (or replayed later) because of what the window was showing.
+-- hideGrey = true asks for the characters that count only (no max level, no ignored): compact, datatext, alerts, chat.
+-- Left out, the "Show max level characters" switch decides max level; ignored characters stay (the window lists them
+-- under their own heading).
 function ns.Rows(opts)
 	local d = ns.DB()
 	opts = opts or {}
@@ -290,5 +293,19 @@ function ns.Rows(opts)
 		me = myKey, hidden = d.hidden, target = d.opts.target, maxLevel = S.MaxLevel(),
 		account = not opts.allAccounts and ns.AccountFilter() or nil, myAccount = d.account,
 		hideGrey = opts.hideGrey ~= nil and opts.hideGrey or not d.opts.showGrey,
+		hideIgnored = opts.hideGrey == true,
 	})
+end
+
+-- Ignore (stored as d.hidden, its 1.0 name): a character the player doesn't level here, a bank alt say. It keeps its
+-- record and its row (greyed, in the ignored list at the bottom) but never counts: no hero, "next", alerts, counts,
+-- timeline lane. Local to this account's saved data: never synced.
+function ns.IsIgnored(key) return key ~= nil and ns.DB().hidden[key] == true end
+function ns.MeIgnored() return ns.IsIgnored(myKey) end
+function ns.SetIgnored(key, on)
+	local d = ns.DB()
+	if not key or not d.chars[key] then return false end
+	d.hidden[key] = on and true or nil
+	ns.Fire("ROSTER_CHANGED")   -- the window, compact bar, datatext and settings all follow it
+	return true
 end

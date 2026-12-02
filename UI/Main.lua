@@ -86,7 +86,8 @@ function Main.Create()
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:AddLine("How the order works")
 		GameTooltip:AddLine("Full first, the one full longest on top (its rest is being wasted). Then nearly full by %, "
-			.. "then by levels of double XP banked, then empty. Max level and hidden come last.", 1, 1, 1, true)
+			.. "then by levels of double XP banked, then empty. Max level comes last, and the characters you ignore "
+			.. "sit under their own heading at the very bottom.", 1, 1, 1, true)
 		GameTooltip:Show()
 	end)
 	f.headerBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -163,7 +164,7 @@ function Main.Create()
 	St.Check(f.greyCheck)
 	f.greyLabel = Wg.Text(f, "small", nil, 13)
 	f.greyLabel:SetPoint("LEFT", f.greyCheck, "RIGHT", 2, 0)
-	f.greyLabel:SetText("Show max level and hidden")
+	f.greyLabel:SetText("Show max level characters")
 	St.Color(f.greyLabel, St.SECOND)
 	f.greyCheck:SetScript("OnClick", function(self)
 		ns.DB().opts.showGrey = self:GetChecked() and true or false
@@ -187,6 +188,7 @@ function Main.Create()
 		f.roster.offset, f.timeline.offset = 0, 0
 		Main.Refresh()
 	end)
+	f:HookScript("OnHide", function() ns.Menu.Hide() end)   -- its right-click menu goes with it
 	Main.frame = f
 	f:Hide()
 	return f
@@ -230,7 +232,7 @@ function Main.Refresh()
 	local now = time()
 	local rows = ns.Rows()
 	local hero = rows[1]
-	if hero and hero.group == 5 then hero = nil end
+	if hero and hero.group >= 5 then hero = nil end
 	-- Nothing banked anywhere: the hero shows who fills first instead of sending you to a 0.0.
 	local empty = Wd.NothingBanked(hero)
 	if empty then hero = Wd.FillsFirst(rows) or hero end
@@ -238,8 +240,9 @@ function Main.Refresh()
 	f.heroH = hero and f.fullHeroH or (f.fullHeroH - 50)   -- the welcome card has no action bar
 	f.hero:SetHeight(f.heroH)
 	ns.Current.Update(f.current)
-	local list = {}
-	for _, r in ipairs(rows) do if r ~= hero then list[#list + 1] = r end end
+	local others = {}
+	for _, r in ipairs(rows) do if r ~= hero then others[#others + 1] = r end end
+	local list = ns.Roster.List(others, ns.DB().opts.ignoredCollapsed)   -- then IGNORED · N and the ignored characters
 	-- Numbered in sort order: from 2 under a #1 hero, from 1 when the hero is the one that fills first (not rows[1]).
 	ns.Roster.Update(f.roster, list, now, (hero and hero == rows[1]) and 2 or 1)
 	-- One window height whatever the roster: VISIBLE rows, blank slots under a short list, a scrollbar for a long one.
@@ -249,7 +252,7 @@ function Main.Refresh()
 	f.list:SetHeight(listH + 8)
 	f:SetHeight(winH)
 	local n = { full = 0, near = 0, resting = 0, outside = 0 }
-	for _, r in ipairs(rows) do if r.group ~= 5 and n[r.state] then n[r.state] = n[r.state] + 1 end end
+	for _, r in ipairs(rows) do if r.group < 5 and n[r.state] then n[r.state] = n[r.state] + 1 end end
 	for state, t in pairs(f.legend.parts) do t:SetText(n[state] .. " " .. St.STATE[state].word:lower()) end
 	local timeline = ns.Timeline.View() == "timeline" and #rows > 0
 	f.roster:SetShown(not timeline)

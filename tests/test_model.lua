@@ -103,12 +103,23 @@ function cases.sort_puts_the_one_to_play_next_on_top()
 	T.eq(f .. "/" .. r .. "/" .. o, "2/2/3", "datatext counts")
 end
 
-function cases.hidden_rows_sink_and_can_be_dropped()
-	local chars = { a = char(1.5, 30 * H, true, { full = "A" }), b = char(0.2, 0, true, { full = "B" }) }
+function cases.ignored_rows_sink_below_max_level_and_can_be_dropped()
+	local chars = { a = char(1.5, 30 * H, true, { full = "A" }), b = char(0.2, 0, true, { full = "B" }),
+		m = char(0, 0, true, { full = "Maxed", level = 60 }) }
 	local rows = M.BuildRows(chars, NOW, {}, { hidden = { a = true }, maxLevel = 60 })
-	T.eq(rows[1].c.full, "B", "visible first")
-	T.eq(rows[2].group, 5, "hidden is grey")
-	T.eq(#M.BuildRows(chars, NOW, {}, { hidden = { a = true }, maxLevel = 60, hideGrey = true }), 1, "switch hides it")
+	T.eq(rows[1].c.full, "B", "the full one is ignored: B first")
+	T.eq(rows[2].c.full, "Maxed", "then max level")
+	T.eq(rows[3].c.full, "A", "ignored last, after max level")
+	T.eq(rows[3].group, M.IGNORED, "its own group")
+	T.ok(rows[3].ignored and not M.Active(rows[3]), "ignored, and not counted")
+	T.ok(M.Active(rows[1]) and not M.Active(rows[2]), "B counts; max level does not")
+	local noGrey = M.BuildRows(chars, NOW, {}, { hidden = { a = true }, maxLevel = 60, hideGrey = true })
+	T.eq(#noGrey, 2, "the max level switch drops max level only")
+	T.eq(noGrey[2].c.full, "A", "ignored stays")
+	T.eq(#M.BuildRows(chars, NOW, {}, { hidden = { a = true }, maxLevel = 60, hideGrey = true, hideIgnored = true }), 1,
+		"hideIgnored drops it")
+	local f = M.Counts(rows)
+	T.eq(f, 0, "a full ignored character is not counted as full")
 end
 
 function cases.calibration_learns_a_faster_rate()
