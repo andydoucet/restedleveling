@@ -265,4 +265,29 @@ function cases.settings_list_ignored_characters_with_stop_ignoring()
 	T.clean(h)
 end
 
+-- Hover must never hide a menu label: the HIGHLIGHT draw layer sits ABOVE OVERLAY text in the client, so an opaque
+-- hover face there covered "Ignore <Name>" on mouseover (Andy, 1.4.0). Faces live under the text, shown on enter.
+local function assertHoverKeepsText(menu, what)
+	for i, b in ipairs(menu.items) do
+		for _, r in ipairs({ b:GetRegions() }) do
+			local layer = r.GetDrawLayer and r:GetDrawLayer()
+			T.ok(layer ~= "HIGHLIGHT", what .. " item " .. i .. ": no face on the HIGHLIGHT layer (it draws over the label)")
+		end
+		T.ok(b.hl and not b.hl:IsShown(), what .. " item " .. i .. ": hover face hidden at rest")
+		FakeWoW.RunScript(b, "OnEnter")
+		T.ok(b.hl:IsShown(), what .. " item " .. i .. ": hover face on mouseover")
+		T.ok(b.text:IsShown() and (b.text:GetText() or "") ~= "", what .. " item " .. i .. ": label still there on hover")
+		FakeWoW.RunScript(b, "OnLeave")
+		T.ok(not b.hl:IsShown(), what .. " item " .. i .. ": face gone when the pointer leaves")
+	end
+end
+
+function cases.char_menu_hover_keeps_the_label()
+	local h = world()
+	local main = open(h)
+	FakeWoW.RunScript(main.hero, "OnClick", "RightButton")
+	assertHoverKeepsText(h.Env().RestedLevelingCharMenu, "character menu")
+	T.clean(h)
+end
+
 return cases

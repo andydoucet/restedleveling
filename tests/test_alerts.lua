@@ -358,4 +358,19 @@ function cases.esc_card_text_wraps_inside_the_card()
 	T.clean(h)
 end
 
+function cases.alert_menu_hover_keeps_the_label()
+	local _, h = world({ resting = false })
+	h.Fire("PLAYER_CAMPING")
+	FakeWoW.RunScript(h.Env().RestedLevelingBanner, "OnMouseUp", "RightButton")
+	local menu = h.Env().RestedLevelingAlertMenu
+	for i, b in ipairs(menu.items) do
+		for _, r in ipairs({ b:GetRegions() }) do
+			T.ok(r:GetDrawLayer() ~= "HIGHLIGHT", "alert menu item " .. i .. ": no face over the label")
+		end
+		FakeWoW.RunScript(b, "OnEnter")
+		T.ok(b.hl:IsShown() and (b.text:GetText() or "") ~= "", "alert menu item " .. i .. ": face shows, label stays")
+		FakeWoW.RunScript(b, "OnLeave")
+	end
+end
+
 return cases
