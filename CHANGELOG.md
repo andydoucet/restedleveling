@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+v1.4 (ILL-1299 follow-up), ignore characters:
+
+- Ignore a character you don't level here, such as a bank alt: right-click its row (or the #1 card) and choose
+  "Ignore <Name>", click Ignore on its card, or type `/rlvl ignore <name>`. The same places offer "Stop ignoring",
+  and so does the new "Ignored characters" section of the settings. `/rlvl hide|show` still work.
+- Ignored characters are greyed out in a list of their own at the very bottom, under an IGNORED · N heading, after
+  the max level characters. Click the heading to fold the list away or open it again (remembered). The heading
+  takes a row of the five-row list and scrolls with it. They show whatever "Show max level characters" (the switch
+  that was "Show max level and hidden") is set to.
+- An ignored character never counts: it is never #1 or "next", it has no timeline lane, no alerts mention it, and
+  the legend, compact pips and datatext leave it out.
+- Logged into an ignored character: no logout, ran-out or low-rest warning and no card under the Esc menu, and
+  NOW PLAYING says "Ignored" in muted words instead of a red NOT RESTING.
+- Ignoring is local to each WoW account's saved data and is never synced. A linked account's character can be
+  ignored the same way.
+
 v1.3.2, a minimap button you can read:
 
 - The minimap button and the compact bar now use a bold glyph (a golden crescent moon with a white sleep z) made to

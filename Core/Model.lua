@@ -64,14 +64,21 @@ function M.State(c, p, opts)
 	return c.resting and M.RESTING or M.OUTSIDE_STATE
 end
 
--- Sort groups: 1 full, 2 nearly full, 3 resting/outside with rest, 4 empty, 5 grey (max level, done, hidden).
-function M.Group(state, p, hidden)
-	if hidden or state == M.MAXED or state == M.DONE then return 5 end
+-- Sort groups: 1 full, 2 nearly full, 3 resting/outside with rest, 4 empty, 5 grey (max level, done), 6 ignored
+-- (the player's "Ignore": bank alts and the like, in their own list under everyone else). Groups 1-4 are the ones
+-- that count: hero, "next", alerts, counts and the timeline all skip 5 and 6.
+M.GREY, M.IGNORED = 5, 6
+function M.Group(state, p, ignored)
+	if ignored then return M.IGNORED end
+	if state == M.MAXED or state == M.DONE then return M.GREY end
 	if state == M.FULL then return 1 end
 	if state == M.NEAR_FULL then return 2 end
 	if not p or p.levels < M.EMPTY then return 4 end
 	return 3
 end
+
+-- A row that counts (not max level, done or ignored).
+function M.Active(r) return r ~= nil and r.group ~= nil and r.group < M.GREY end
 
 local function nameOf(r) return (r.c.full or r.c.name or r.key or ""):lower() end
 
@@ -86,26 +93,27 @@ function M.Less(a, b, now)
 	elseif a.group == 3 or a.group == 4 then
 		local la, lb = a.p and a.p.levels or 0, b.p and b.p.levels or 0
 		if la ~= lb then return la > lb end           -- most double XP waiting first
-	elseif a.group == 5 then
+	elseif a.group >= M.GREY then
 		if (a.c.level or 0) ~= (b.c.level or 0) then return (a.c.level or 0) > (b.c.level or 0) end
 	end
 	return nameOf(a) < nameOf(b)
 end
 
 -- Rows for every saved character except `opts.me` (the logged-in one gets its own strip).
--- opts: me, hidden (set of keys), target, maxLevel, hideGrey (drop group 5 entirely), account (show only that
--- account's characters; a record without one belongs to opts.myAccount).
+-- opts: me, hidden (set of ignored keys: d.hidden), target, maxLevel, hideGrey (drop max level and done),
+-- hideIgnored (drop ignored), account (show only that account's characters; a record without one belongs to
+-- opts.myAccount). An ignored row carries ignored = true (and hidden, its old name).
 function M.BuildRows(chars, now, calib, opts)
 	opts = opts or {}
 	local rows = {}
 	for key, c in pairs(chars or {}) do
 		if key ~= opts.me and (not opts.account or (c.account or opts.myAccount) == opts.account) then
 			local p = M.Project(c, now, calib)
-			local hidden = opts.hidden and opts.hidden[key] or false
+			local ignored = opts.hidden and opts.hidden[key] and true or false
 			local state = M.State(c, p, opts)
-			local group = M.Group(state, p, hidden)
-			if not (opts.hideGrey and group == 5) then
-				rows[#rows + 1] = { key = key, c = c, p = p, state = state, group = group, hidden = hidden }
+			local group = M.Group(state, p, ignored)
+			if not ((opts.hideGrey and group == M.GREY) or (opts.hideIgnored and group == M.IGNORED)) then
+				rows[#rows + 1] = { key = key, c = c, p = p, state = state, group = group, ignored = ignored, hidden = ignored }
 			end
 		end
 	end
@@ -117,7 +125,7 @@ end
 function M.Counts(rows)
 	local full, resting, outside = 0, 0, 0
 	for _, r in ipairs(rows) do
-		if r.group ~= 5 then
+		if M.Active(r) then
 			if r.state == M.FULL then full = full + 1
 			elseif r.c.resting then resting = resting + 1
 			else outside = outside + 1 end

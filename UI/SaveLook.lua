@@ -271,6 +271,8 @@ function L.Menu(owner)
 		root:CreateButton("Save my look", function() L.Save() end)
 		local c = ns.DB().chars[key]
 		if c and c.look then root:CreateButton("Clear look", function() L.Clear(key) end) end
+		root:CreateButton(ns.IsIgnored(key) and "Stop ignoring this character" or "Ignore this character",
+			function() ns.SetIgnored(key, not ns.IsIgnored(key)) end)
 	end)
 end
 

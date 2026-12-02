@@ -182,6 +182,7 @@ Verified in game: not yet (the desk runs the in-game matrix). Unverified here: 0
 | method | `Hide` | doc | doc |  |
 | method | `HookScript` | doc | doc |  |
 | method | `IsEventRegistered` | doc | doc |  |
+| method | `IsMouseOver` | doc | doc |  |
 | method | `IsObjectType` | doc | doc |  |
 | method | `IsShown` | doc | doc |  |
 | method | `IsVisible` | doc | doc |  |

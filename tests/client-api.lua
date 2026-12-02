@@ -160,6 +160,7 @@ return {
 		["Hide"] = true,
 		["HookScript"] = true,
 		["IsEventRegistered"] = true,
+		["IsMouseOver"] = true,
 		["IsObjectType"] = true,
 		["IsShown"] = true,
 		["IsVisible"] = true,

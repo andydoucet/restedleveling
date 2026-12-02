@@ -26,9 +26,10 @@ end
 function Ru.Enabled(d, kind) return not (d.alertsOff and d.alertsOff[kind]) end
 
 -- ctx: resting, atMax, level, target, restedLevels, cap.
--- Warn on /camp or quit only when it costs something: not resting, not max level, below target, not already full.
+-- Warn on /camp or quit only when it costs something: not resting, not max level, below target, not already full,
+-- and not a character the player ignores (a bank alt is never told to find an inn).
 function Ru.LogoutWarning(ctx)
-	if ctx.resting or ctx.atMax then return false end
+	if ctx.ignored or ctx.resting or ctx.atMax then return false end
 	if ctx.target and ctx.level and ctx.level >= ctx.target then return false end
 	if ctx.cap and ctx.restedLevels and ctx.restedLevels >= ctx.cap - 0.005 then return false end
 	return true
@@ -50,7 +51,7 @@ end
 function Ru.NewlyFull(rows)
 	local out = {}
 	for _, r in ipairs(rows) do
-		if r.group ~= 5 and r.p and r.p.left == 0 and r.p.fullSince then
+		if r.group < 5 and r.p and r.p.left == 0 and r.p.fullSince then
 			local mark = math.floor(r.p.fullSince)
 			if r.c.alertedFor ~= mark then
 				r.c.alertedFor = mark
@@ -65,7 +66,7 @@ end
 function Ru.Digest(rows, now, me)
 	local full, soon = {}, nil
 	for _, r in ipairs(rows) do
-		if r.group ~= 5 and r.p then
+		if r.group < 5 and r.p then
 			if r.p.left == 0 then full[#full + 1] = r.c.full
 			elseif not soon or r.p.left < soon.p.left then soon = r end
 		end
@@ -88,7 +89,7 @@ end
 -- `colorName` optionally colours the name (class colour in the UI).
 function Ru.NextUp(rows, colorName)
 	local r = rows[1]
-	if not r or r.group == 5 or not r.p then return "No one else is rested yet.", "Park this one in an inn tonight." end
+	if not r or r.group >= 5 or not r.p then return "No one else is rested yet.", "Park this one in an inn tonight." end
 	local name = colorName and colorName(r.c.class, r.c.full or "?") or (r.c.full or "?")
 	local word = (r.state == "full") and "Full" or (math.floor(r.p.pct * 100) .. "% full")
 	return ("Play %s  ·  %s banked"):format(name, Wd.Levels(r.p.levels)), ("%s  ·  double XP waiting"):format(word)

@@ -190,7 +190,8 @@ end
 
 -- Short label for the state chip.
 local CHIPS = { full = "FULL", near = "NEARLY FULL", resting = "RESTING", outside = "NOT RESTING", max = "MAX LEVEL", done = "AT TARGET" }
-function Wd.Chip(r) return CHIPS[r.state] or "" end
+Wd.IGNORED = ("Ignored"):upper()   -- the chip on an ignored character (title case here for tools/apicheck.py)
+function Wd.Chip(r) return r.ignored and Wd.IGNORED or CHIPS[r.state] or "" end
 
 -- The link state in words, for the inline link field (guide and footer). link: one entry of ns.Sync.Links().
 -- meName: the character you are on, which the other account has to link back.

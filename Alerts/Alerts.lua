@@ -76,7 +76,7 @@ local function relayout(f, fn) C_Timer.After(0, function() if f:IsShown() then f
 -- the same as the hero's Words.FillsFirst), not rows[1], which is sorted by banked levels and then name.
 local function nextUp()
 	local rows = ns.Rows({ hideGrey = true, allAccounts = true })
-	local top = rows[1] and rows[1].group ~= 5 and rows[1] or nil
+	local top = M.Active(rows[1]) and rows[1] or nil
 	if ns.Words.NothingBanked(top) then return ns.Words.FillsFirst(rows) or top, true end
 	return top, false
 end
@@ -312,7 +312,7 @@ local function context()
 	local xpMax = U.Num(U.Call(UnitXPMax, "player"))
 	local level = U.Num(U.Call(UnitLevel, "player"))
 	return {
-		resting = S.RestingNow(), atMax = S.AtMaxLevel(level), level = level, target = d.opts.target,
+		ignored = ns.MeIgnored(), resting = S.RestingNow(), atMax = S.AtMaxLevel(level), level = level, target = d.opts.target,
 		restedLevels = xpMax and xpMax > 0 and (U.Num(U.Call(GetXPExhaustion)) or 0) / xpMax or nil,
 		cap = M.Cap(me or {}, d.calib),
 	}
@@ -373,6 +373,7 @@ end
 
 local lastRested
 function A.OnSessionChanged(rested)
+	if ns.MeIgnored() then return end   -- an ignored character: no ran-out toast, no low-rest line
 	local xpMax = U.Num(U.Call(UnitXPMax, "player"))
 	if not xpMax or xpMax <= 0 then return end
 	local before = lastRested
@@ -381,7 +382,7 @@ function A.OnSessionChanged(rested)
 	local cap = M.Cap(ns.Me() or {}, ns.DB().calib)
 	if Ru.RanOut(before, rested) then
 		local rows = ns.Rows({ hideGrey = true, allAccounts = true })
-		local top = rows[1] and rows[1].group ~= 5 and rows[1] or nil
+		local top = M.Active(rows[1]) and rows[1] or nil
 		local text, sub = Ru.NextUp(rows, St.ClassText)
 		local me = ns.Me()
 		A.Toast({ kind = "outrest", kicker = (me and me.full or "This character") .. ": rested XP used up", text = text,
@@ -407,7 +408,8 @@ end
 
 function A.Digest()
 	if not enabled("digest") then return end
-	for _, line in ipairs(Ru.Digest(ns.Rows({ hideGrey = true, allAccounts = true }), time(), ns.Me())) do U.Print(line) end
+	local me = not ns.MeIgnored() and ns.Me() or nil   -- no "you logged out outside" about an ignored character
+	for _, line in ipairs(Ru.Digest(ns.Rows({ hideGrey = true, allAccounts = true }), time(), me)) do U.Print(line) end
 end
 
 local frame = CreateFrame("Frame")

@@ -136,7 +136,7 @@ function cases.settings_window_holds_the_same_page_and_toggles_move_mode()
 	T.eq(table.concat(mine, ","), table.concat(keys, ","), "the same switches as the Blizzard Settings page")
 	local heads = {}
 	for _, s in ipairs(f.page.sections) do heads[#heads + 1] = s.head:GetText() end
-	T.eq(table.concat(heads, ","), "GENERAL,ACCOUNTS,ALERTS,POSITIONS,ABOUT", "the sections, top to bottom")
+	T.eq(table.concat(heads, ","), "GENERAL,ACCOUNTS,IGNORED CHARACTERS,ALERTS,POSITIONS,ABOUT", "the sections, top to bottom")
 	T.eq(f.page.move.label:GetText(), "Unlock notifications", "locked at first")
 	T.has(f.page.lock:GetTexture(), "media\\lock", "a closed lock")
 	FakeWoW.RunScript(f.page.move, "OnClick")

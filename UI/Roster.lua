@@ -29,8 +29,13 @@ local function rowTooltip(row)
 	end
 	if ns.TooltipExtra then ns.TooltipExtra(GameTooltip, c) end
 	if r.state == "outside" then GameTooltip:AddLine("Park me: log in, hearth, log out. Fills 4x faster in an inn.", 1, 0.45, 0.3, true) end
-	if ns.Lines then GameTooltip:AddLine("\"" .. ns.Lines.Short(r) .. "\"", 0.95, 0.89, 0.77, true) end
+	if r.ignored then
+		GameTooltip:AddLine("Ignored: never #1, no alerts, not counted.", 0.62, 0.6, 0.56, true)
+	elseif ns.Lines then
+		GameTooltip:AddLine("\"" .. ns.Lines.Short(r) .. "\"", 0.95, 0.89, 0.77, true)
+	end
 	GameTooltip:AddLine("Click for the character card.", 0.5, 0.5, 0.5)
+	GameTooltip:AddLine(r.ignored and "Right-click: stop ignoring" or "Right-click: ignore", 0.5, 0.5, 0.5)
 	GameTooltip:Show()
 end
 
@@ -116,8 +121,72 @@ local function createRow(parent, w)
 	f.chip:SetPoint("RIGHT", f, "LEFT", COL.chip + Wg.CHIP_W, 0)   -- right-aligned: one right edge even if a word grows it
 	f:SetScript("OnEnter", rowTooltip)
 	f:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	f:SetScript("OnClick", function(self) if self.data and ns.ShowDetail then ns.ShowDetail(self.data.key) end end)
+	f:RegisterForClicks("LeftButtonUp", "RightButtonUp")   -- right-click: the Ignore menu
+	f:SetScript("OnClick", function(self, button)
+		if not self.data then return end
+		if button == "RightButton" then ns.Menu.Open(self, self.data.key)
+		elseif ns.ShowDetail then ns.ShowDetail(self.data.key) end
+	end)
 	return f
+end
+
+-- The heading over the ignored characters, a row of its own in the list (it scrolls with them): "IGNORED · 2" and a
+-- rule, with a chevron on the right. Click it to fold the ignored list away or open it again (saved).
+local function createDivider(parent, w)
+	local f = CreateFrame("Button", nil, parent)
+	f:SetSize(w, R.ROW_H - 2)
+	f.hl = tex(f, "HIGHLIGHT", 0)
+	f.hl:SetAllPoints()
+	f.hl:SetVertexColor(1, 0.85, 0.45, 0.05)
+	f.label = Wg.Text(f, "label", nil, 12)
+	f.label:SetPoint("BOTTOMLEFT", COL.text, 12)   -- on the name column, low in the slot: it heads what follows
+	St.Color(f.label, St.MUTED)
+	f.hint = Wg.Text(f, "small", nil, 12)
+	f.hint:SetPoint("BOTTOMRIGHT", -36, 12)
+	St.Color(f.hint, St.MUTED)
+	f.chev = f:CreateTexture(nil, "ARTWORK")
+	f.chev:SetTexture(St.MEDIA .. "chevron")
+	f.chev:SetSize(14, 14)
+	f.chev:SetPoint("RIGHT", -14, 0)
+	f.chev:SetPoint("BOTTOM", f.hint, "BOTTOM", 0, 0)
+	f.chev:SetVertexColor(St.MUTED.r, St.MUTED.g, St.MUTED.b, 1)
+	f.rule = tex(f, "ARTWORK", 0)
+	St.Paint(f.rule, "sw_div")
+	f.rule:SetHeight(1)
+	f.rule:SetPoint("LEFT", f.label, "RIGHT", 10, 0)
+	f.rule:SetPoint("RIGHT", f.hint, "LEFT", -10, 0)
+	f:SetScript("OnClick", function() GameTooltip:Hide() R.ToggleIgnored() end)   -- its click line is stale now
+	f:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:AddLine("Ignored characters")
+		GameTooltip:AddLine("Never #1 or next, no alerts, not counted, no timeline lane. Right-click a character to "
+			.. "ignore it or stop ignoring it.", 1, 1, 1, true)
+		GameTooltip:AddLine(ns.DB().opts.ignoredCollapsed and "Click to show them." or "Click to fold them away.", 0.5, 0.5, 0.5)
+		GameTooltip:Show()
+	end)
+	f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	return f
+end
+
+-- Fold the ignored list away, or open it (saved: d.opts.ignoredCollapsed; default open).
+function R.ToggleIgnored()
+	local o = ns.DB().opts
+	o.ignoredCollapsed = (not o.ignoredCollapsed) or nil
+	if ns.Main and ns.Main.Refresh then ns.Main.Refresh() end
+end
+
+-- The list the roster shows: the rows that count and the max-level ones as they come, then the IGNORED · N heading
+-- and, unless folded away, the ignored characters. `rows` is in sort order (ignored last).
+function R.List(rows, collapsed)
+	local list, ignored = {}, {}
+	for _, r in ipairs(rows) do
+		if r.ignored then ignored[#ignored + 1] = r else list[#list + 1] = r end
+	end
+	if #ignored > 0 then
+		list[#list + 1] = { divider = true, n = #ignored, collapsed = collapsed and true or false }
+		if not collapsed then for _, r in ipairs(ignored) do list[#list + 1] = r end end
+	end
+	return list
 end
 
 -- First run: three steps instead of an empty list.
@@ -163,10 +232,14 @@ function R.Create(parent, w, visible)
 	f:SetSize(w, visible * R.ROW_H)
 	f.rows, f.offset, f.visible = {}, 0, visible
 	f.rowW = w - Wg.SCROLL_W - Wg.SCROLL_GAP
+	f.dividers = {}
 	for i = 1, visible do
 		local row = createRow(f, f.rowW)
 		row:SetPoint("TOPLEFT", 0, -(i - 1) * R.ROW_H)
 		f.rows[i] = row
+		f.dividers[i] = createDivider(f, f.rowW)   -- the IGNORED heading, when it lands in this slot
+		f.dividers[i]:SetPoint("TOPLEFT", 0, -(i - 1) * R.ROW_H)
+		f.dividers[i]:Hide()
 	end
 	f.bar = Wg.ScrollBar(f, function(at) R.Scroll(f, at) end)
 	f.bar:SetPoint("TOPRIGHT", 0, 0)
@@ -190,14 +263,15 @@ end
 local function fillRow(row, r, n, now, calibrated, alt)
 	local c, p = r.c, r.p
 	row.data = r
-	local grey = r.group == 5
+	local grey = r.group >= 5
+	local ignored = r.ignored
 	-- The whole row carries a faint state tint (baked into the row texture), alternating light and dark rows.
-	local key = St.STATE[r.state] and r.state or "max"
+	local key = (not r.ignored and St.STATE[r.state]) and r.state or "max"   -- ignored: no state tint, no state rail
 	St.Paint(row.base, ("row_%s_%d"):format(key, alt and 1 or 0))
 	row.base:SetShown(not St.HostFrame())   -- under a host skin no tinted rows: the rail and the chip carry state   -- under a host skin only a faint wash: the rail and chip carry state
 	St.Paint(row.stripe, "st_" .. key)
 	row.stripe:SetAlpha(grey and 0.5 or 1)
-	row.rank:SetText(n)
+	row.rank:SetText(n or "")
 	Wg.SetPortrait(row.portrait, c, false, r.state)
 	row.portrait.ring:SetShown(ns.selectedKey == r.key and not St.HostFrame())   -- ordinary rows: just the thin state line, less chrome
 	row.portrait:SetAlpha(grey and 0.55 or 1)
@@ -222,18 +296,19 @@ local function fillRow(row, r, n, now, calibrated, alt)
 	else
 		row.sub:SetText(("%s  ·  %s"):format(lv, ago))
 	end
-	row.bar:SetShown(p ~= nil and not grey)
-	if p and not grey then Wg.SetBubbleBar(row.bar, p.pct, r.state, not calibrated) end
+	-- An ignored character keeps its bar, in grey: how rested it is, without a state colour asking for attention.
+	row.bar:SetShown(p ~= nil and (ignored or not grey))
+	if p and (ignored or not grey) then Wg.SetBubbleBar(row.bar, p.pct, ignored and "max" or r.state, not calibrated and not ignored) end
 	row.time:SetWidth(COL.value + Wg.VALUE_W - COL.bar)
-	row.time:SetText(r.hidden and "hidden" or Wd.RowWhen(r, now))
+	row.time:SetText(Wd.RowWhen(r, now))
 	row.value:SetText(p and ((calibrated and "" or "~") .. math.floor(p.pct * 100) .. "%") or "")
-	local vr, vg, vb = St.StateColor(r.state)
+	local vr, vg, vb = St.StateColor(ignored and "max" or r.state)
 	row.value:SetTextColor(vr * 0.6 + 0.4, vg * 0.6 + 0.4, vb * 0.6 + 0.4)
-	row.value:SetShown(p ~= nil and not grey)
-	if r.state == "max" then St.Color(row.time, St.MUTED) else St.Color(row.time, St.CREAM) end   -- the joke is not data
-	row:SetAlpha(grey and 0.7 or 1)   -- max level and hidden rows recede
+	row.value:SetShown(p ~= nil and (ignored or not grey))
+	if r.state == "max" or ignored then St.Color(row.time, St.MUTED) else St.Color(row.time, St.CREAM) end   -- the joke is not data
+	row:SetAlpha(ignored and 0.5 or grey and 0.7 or 1)   -- max level rows recede; ignored ones further still
 	row.time:SetAlpha(grey and 0.7 or 1)
-	Wg.SetChip(row.chip, r.state, Wd.Chip(r))
+	Wg.SetChip(row.chip, ignored and "max" or r.state, Wd.Chip(r))
 	row.acct:SetText(St.AccountTag(c) or "")   -- beside the name: the 13 px meta line has no room left for it
 	for _, o in ipairs(row.sel) do o:SetShown(ns.selectedKey == r.key) end
 	row:Show()
@@ -245,7 +320,19 @@ function R.Update(f, list, now, first)
 	local calibrated = ns.DB().calib.n ~= nil
 	for i = 1, f.visible do
 		local r = f.list[i + f.offset]
-		if r then fillRow(f.rows[i], r, i + f.offset + f.first - 1, now, calibrated, (i + f.offset) % 2 == 0) else f.rows[i]:Hide() end
+		local div = f.dividers[i]
+		if r and r.divider then
+			f.rows[i]:Hide()
+			div.label:SetText(("%s  ·  %d"):format(Wd.IGNORED, r.n))
+			div.hint:SetText(r.collapsed and "Show" or "Hide")
+			div.chev:SetTexCoord(0, 1, r.collapsed and 1 or 0, r.collapsed and 0 or 1)   -- down: there is more; up: fold
+			div:Show()
+		else
+			div:Hide()
+			-- numbered in play order; the ignored characters (after the heading) are not in it
+			if r then fillRow(f.rows[i], r, not r.ignored and (i + f.offset + f.first - 1) or nil, now, calibrated, (i + f.offset) % 2 == 0)
+			else f.rows[i]:Hide() end
+		end
 	end
 	local filtered = ns.AccountFilter and ns.AccountFilter() ~= nil
 	f.guide:SetShown(#f.list == 0 and not filtered)
