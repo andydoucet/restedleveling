@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+v1.4.1, menus you can read:
+
+- Hovering an item in the right-click menus (a character's Ignore / Open details, and an alert's Dismiss / Disable) no longer hides its text.
+
 ## 1.4.0 (2026-12-02)
 
 v1.4 (ILL-1299 follow-up), ignore characters:
