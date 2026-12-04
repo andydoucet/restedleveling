@@ -131,7 +131,7 @@ function Main.Create()
 	f.roster:SetPoint("TOPLEFT", 4, -4)
 	f.timeline = ns.Timeline.Create(f.list, inner - 6)
 	f.timeline:SetPoint("TOPLEFT", 4, -4)
-	-- The band's view tabs, on its right end: ROSTER | TIMELINE (the 48-hour fill timeline).
+	-- The band's view tabs, on its right end: ROSTER | TIMELINE (when each character is full).
 	f.tabs = {}
 	local prevTab
 	for _, v in ipairs({ { "timeline", "TIMELINE" }, { "roster", "ROSTER" } }) do   -- laid out right to left
@@ -266,7 +266,7 @@ function Main.Refresh()
 	end
 	f.legend:SetShown(#rows > 0 and not timeline)
 	f.moonHead:SetShown(false)   -- the view tabs own the band's right end; the chips name their states
-	f.header:SetText(#rows == 0 and "GETTING STARTED" or (timeline and ns.Timeline.Header(rows) or "NEXT BEST"))
+	f.header:SetText(#rows == 0 and "GETTING STARTED" or (timeline and ns.Timeline.Header(rows, now) or "NEXT BEST"))
 	f.link:SetShown(not f.roster.guide:IsShown())
 	ns.Link.Refresh(f.link, now)
 	local multi = #ns.Accounts() > 1

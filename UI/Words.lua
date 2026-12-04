@@ -32,6 +32,21 @@ function Wd.When(ts, now, dateFn)
 	return ("%s %d %s, %s"):format(DAYS[t.wday], t.day, MONTHS[t.month], hm)
 end
 
+-- A fill moment, short, for the timeline: "Sun 06:22" within the next 48 hours (the hour matters), "Sun 6" past that
+-- (the day is enough). The timeline's lane ends and its heading use the same words.
+function Wd.ShortWhen(ts, now, dateFn)
+	dateFn = dateFn or date
+	ts = math.floor(ts)
+	local t = dateFn("*t", ts)
+	if ts - now < 48 * 3600 then return ("%s %02d:%02d"):format(DAYS[t.wday], t.hour, t.min) end
+	return ("%s %d"):format(DAYS[t.wday], t.day)
+end
+-- The day a timeline axis tick starts: "Sat 5".
+function Wd.DayLabel(ts, dateFn)
+	local t = (dateFn or date)("*t", ts)
+	return ("%s %d"):format(DAYS[t.wday], t.day)
+end
+
 -- How much longer until fully rested, in real time, everywhere a character's rest shows (one formatter):
 -- "Full in 9d 23h (Thu 4 Dec, 22:40)", "Full in 6h 20m (today 18:40)", and once full "Full since 2d 4h ago" (never
 -- "Full for", which reads like time remaining).
@@ -90,6 +105,7 @@ end
 -- A character parked outside a rest area is not filling to speak of (a quarter speed: weeks), so no row, lane or tip
 -- promises it a fill time; it says what to do instead (desk, council r4).
 Wd.NOT_FILLING = "Not filling: rest at an inn"
+Wd.LANE_NOT_RESTING = "Not resting · log in and hearth"   -- the timeline's lane for one: no date that misleads
 function Wd.RowFull(r, now, dateFn)
 	if r.state == "outside" and r.p and r.p.left > 0 then return Wd.NOT_FILLING end
 	return Wd.FullLine(r.p, now, dateFn)

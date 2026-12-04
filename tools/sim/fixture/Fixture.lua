@@ -17,6 +17,11 @@ if RLFIX_CASE == "v112" or RLFIX_CASE == "many" or RLFIX_CASE == "few" then   --
 	RLFIX = { rested = 260, xp = 40100, xpMax = 93800, level = 48, resting = false, first = "Le", surname = "Jette",
 		race = "Gnome", class = "WARRIOR", zone = "Feralas", subzone = "The Twin Colossals", bind = "Feathermoon Stronghold" }
 end
+if RLFIX_CASE == "t142" or RLFIX_CASE == "t142two" or RLFIX_CASE == "t142cap" then
+	-- 1.4.2 timeline: logged in on Le Zette, out in Westfall (the logged-in character has its own strip, not a lane)
+	RLFIX = { rested = 3100, xp = 5200, xpMax = 12400, level = 14, resting = false, first = "Le", surname = "Zette",
+		race = "Human", class = "WARRIOR", zone = "Westfall", subzone = "Jangolode Mine", bind = "Sentinel Hill" }
+end
 local function wrap(name, fn) local orig = _G[name]; _G[name] = function(...) return fn(orig, ...) end end
 wrap("UnitNameUnmodified", function(o, u, ...) if u == "player" then return RLFIX.first, RLFIX.surname end return o(u, ...) end)
 wrap("UnitName", function(o, u, ...) if u == "player" then return RLFIX.first, RLFIX.surname end return o(u, ...) end)
@@ -218,6 +223,45 @@ if RLFIX_CASE == "many" or RLFIX_CASE == "few" then
 		sync = { links = { ["Le Bankken"] = true }, confirmed = { ["le bankken"] = B },
 			peers = { [B] = { name = "Le Bankken", seen = T0 - 3 * H, lastSync = T0 - 3 * H, label = "#3" } } },
 		chars = chars }
+end
+if RLFIX_CASE == "t142" or RLFIX_CASE == "t142two" or RLFIX_CASE == "t142cap" then
+	-- 1.4.2 timeline (ILL-1299 follow-up). "t142": Andy's 1.4.1 timeline screenshot: Le Beouf 79% (full in about 2d 1h),
+	-- Le Jedde 76% (2d 8h), Le Jette, Le Nette and Le Pette about 20% (8 days), Jacques Hammer logged out in
+	-- the wild. "t142two": two characters, both full inside three days. "t142cap": a learned slower rate (0.75), so a
+	-- fresh alt takes 13 days and runs past the 12-day cap; one already full. `pct` is how full each is now (cap 1.5).
+	local RATE = 0.05 / (8 * H)
+	local rate = RLFIX_CASE == "t142cap" and 0.75 or 1
+	local function alt(full, class, race, sex, level, xpMax, pct, where, ago)
+		local resting = where[1] ~= "outside"
+		local t = { full = full, class = class, race = race, sex = sex, level = level, xpMax = xpMax, resting = resting,
+			restKind = where[1], zone = where[2], subzone = where[3], ago = ago }
+		t.rested = math.max(0, math.floor((pct * 1.5 - RATE * rate * (resting and 1 or 0.25) * ago) * xpMax))
+		return char("N:" .. full .. "@?", t)
+	end
+	local inn = { "inn", "Dun Morogh", "Thunderbrew Distillery" }
+	local dol = { "inn", "Teldrassil", "Dolanaar" }
+	local beouf = alt("Le Beouf", "DRUID", "Tauren", 2, 11, 8800, 0.79, { "city", "Thunder Bluff" }, 5 * H)
+	local jette = { "inn", "Feralas", "Feathermoon Stronghold" }
+	local list = {   -- Andy's screenshot
+		beouf,
+		alt("Le Jedde", "PRIEST", "NightElf", 3, 10, 7600, 0.76, dol, 9 * H),
+		alt("Le Jette", "WARRIOR", "Gnome", 3, 48, 93800, 0.22, jette, 2 * H),
+		alt("Le Nette", "MAGE", "Gnome", 3, 6, 2800, 0.20, inn, 6 * H),
+		alt("Le Pette", "PALADIN", "Dwarf", 3, 9, 6100, 0.19, inn, 4 * H),
+		alt("Jacques Hammer", "SHAMAN", "Dwarf", 2, 5, 1900, 0.31, { "outside", "Dun Morogh", "Anvilmar" }, D + 3 * H),
+	}
+	if RLFIX_CASE == "t142two" then
+		list = { beouf, alt("Le Jette", "WARRIOR", "Gnome", 3, 48, 93800, 0.85, jette, 2 * H) }
+	elseif RLFIX_CASE == "t142cap" then   -- five lanes, so the one past the cap is in view
+		local dette = alt("Le Dette", "WARLOCK", "Gnome", 3, 6, 2800, 1, inn, 2 * D)
+		dette.rested = 2800 * 2
+		list = { dette, beouf, list[4], alt("Le Kette", "DRUID", "NightElf", 3, 5, 1900, 0, dol, 30 * 60), list[6] }
+	end
+	local chars = {}
+	for _, c in ipairs(list) do chars[c.key] = c end
+	RestedLevelingDB = { version = 1, account = A, accountLabels = { [A] = "#2" }, calib = { rate = rate, n = 3 },
+		opts = { style = RLFIX_STYLE or "auto", showGrey = true, minimap = { hide = false }, view = "timeline" },
+		hidden = {}, alertsOff = {}, chars = chars }
 end
 if RLFIX_CASE == "look" or RLFIX_CASE == "v112" then
 	-- Saved looks (ILL-1279): Le Nette and Le Beouf each saved one. The sim has no screenshots and draws no 3D model,
