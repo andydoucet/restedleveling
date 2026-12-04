@@ -39,7 +39,12 @@ local function world(state)
 			GetAuraDataByIndex = function(unit, i, filter)
 				if unit ~= "player" or filter ~= "HELPFUL" then return nil end
 				local ids = {}
-				for id in pairs(state.auras) do ids[#ids + 1] = id end
+				for id in pairs(state.auras) do
+					if not (state.scanHides and state.scanHides[id]) then ids[#ids + 1] = id end
+				end
+				if state.scanSecret and i == #ids + 1 then return { name = "?", duration = 0, expirationTime = 0 } end
+				if state.scanErrorAt and i == state.scanErrorAt then error("secret aura") end
+				if state.scanErrorAt and i > state.scanErrorAt then i = i - 1 end
 				table.sort(ids)
 				local id = ids[i]
 				if not id then return nil end
@@ -381,6 +386,76 @@ function cases.now_playing_shows_the_xp_buffs_with_a_tooltip()
 	local _, _, _, x = cur.xp:GetPoint(1)
 	T.ok(cur.kicker:GetStringWidth() + x + cur.xp:GetWidth() <= state.ns.Widgets.COL.bar - state.ns.Widgets.COL.text,
 		"clear of the bar column")
+	T.clean(h)
+end
+
+-- Andy in game (1.5.0, Searing Gorge): "Sleeping bag buff wore off" in chat while Well-Rested x3 still had 14 min.
+-- The index scan stopped listing it (Forever hides some aura data) though the buff was still on him. A buff with
+-- time left is only "gone" when a direct lookup says it's not on you, from a scan that read every aura.
+function cases.a_buff_the_scan_misses_but_is_still_on_is_not_worn_off()
+	local h, state = world({ bag = true })
+	aura(h, state, BAG, "Well-Rested", 2 * H, 2 * H)
+	advance(h, 2 * H - 14 * 60)            -- 14 minutes left, like Andy's
+	state.scanHides = { [BAG] = true }     -- the scan can't see it; the direct lookup still can
+	h.Fire("UNIT_AURA", "player")
+	W.RunTimers(state)
+	T.eq(#kinds(state, "xpbuff_gone"), 0, "still on: no wore-off")
+	T.ok(not said(h, "wore off"), "no chat line")
+	T.eq(state.ns.DB().xpGoneLog[1].verdict, "kept", "logged as kept for the desk")
+	state.scanHides = nil                  -- it reappears; when its time is really up it wears off once
+	h.Fire("UNIT_AURA", "player")
+	advance(h, 14 * 60 + 1)
+	aura(h, state, BAG, nil)
+	W.RunTimers(state)
+	T.eq(#kinds(state, "xpbuff_gone"), 1, "then wears off once at the real end")
+	T.clean(h)
+end
+
+function cases.an_unreadable_scan_never_reports_a_buff_with_time_left_gone()
+	local h, state = world()
+	aura(h, state, FOOD, "Hearty Feast", H, H)
+	advance(h, 20 * 60)
+	-- gone from both the scan and the direct lookup, but the scan had an aura it couldn't read: can't be sure
+	state.scanSecret = true
+	aura(h, state, FOOD, nil)
+	W.RunTimers(state)
+	T.eq(#kinds(state, "xpbuff_gone"), 0, "an unreadable aura could be it: say nothing")
+	T.clean(h)
+end
+
+function cases.a_buff_clicked_off_with_time_left_still_says_wore_off()
+	local h, state = world()
+	aura(h, state, FOOD, "Hearty Feast", H, H)
+	advance(h, 20 * 60)
+	aura(h, state, FOOD, nil)              -- right-clicked off: scan and direct lookup both say gone
+	W.RunTimers(state)
+	T.eq(#kinds(state, "xpbuff_gone"), 1, "really removed: wore off")
+	T.clean(h)
+end
+
+function cases.a_queued_wore_off_is_dropped_if_the_buff_is_on_after_combat()
+	local h, state = world()
+	aura(h, state, FOOD, "Hearty Feast", 3, H)
+	state.combat = true
+	advance(h, 4)
+	aura(h, state, FOOD, nil)              -- ran out in combat: queued
+	W.RunTimers(state)
+	aura(h, state, FOOD, "Hearty Feast", H, H)   -- ate again before combat ended (state.combat keeps it queued)
+	state.combat = false
+	h.Fire("PLAYER_REGEN_ENABLED")
+	T.eq(#kinds(state, "xpbuff_gone"), 0, "back on by the time combat ended: nothing to say")
+	T.clean(h)
+end
+
+function cases.an_aura_that_errors_does_not_end_the_scan()
+	local h, state = world({ bag = true })
+	aura(h, state, BAG, "Well-Rested", 2 * H, 2 * H)
+	advance(h, 60)
+	state.scanErrorAt = 1                  -- the first slot errors (a secret aura); Well-Rested is listed after it
+	h.Fire("UNIT_AURA", "player")
+	W.RunTimers(state)
+	T.eq(#kinds(state, "xpbuff_gone"), 0, "an erroring slot is skipped, not the end of the list")
+	T.eq(#state.ns.XPBuffs.Current(), 1, "Well-Rested still listed")
 	T.clean(h)
 end
 

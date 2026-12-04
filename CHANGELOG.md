@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.1 (2026-12-04)
+
+v1.5.1, no false "wore off":
+
+- An XP buff that still has time left is only reported gone when the game confirms it is no longer on you. Before,
+  a buff the aura list could not read (or one listed after an unreadable aura) was reported "wore off" while it was
+  still running (Andy: Well-Rested x3 with 14 min left).
+- Queued wore-off alerts recheck your buffs when combat ends. The last 20 wear-off decisions are kept in the saved
+  data (`xpGoneLog`) to check against the real client.
+
 ## 1.5.0 (2026-12-04)
 
 v1.5.0 (ILL-1299 follow-up), XP buffs and a clearer timeline:
