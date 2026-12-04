@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.2 (2026-12-04)
 
 v1.4.2 (ILL-1299 follow-up), a timeline that says something:
 
