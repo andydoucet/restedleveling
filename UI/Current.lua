@@ -51,7 +51,54 @@ function Cur.Create(parent, w, h)
 	f.left:ClearAllPoints()   -- the bar caption on the same baseline as "none used this session"
 	f.left:SetPoint("LEFT", f.bar, "LEFT", 1, 0)
 	f.left:SetPoint("BOTTOM", f.detail, "BOTTOM", 0, 0)
+	f.xp = Cur.XPChip(f)
 	return f
+end
+
+-- The XP buffs on you (1.5): a small green tag after "NOW PLAYING", "+3% XP · 1h 12m"; hover it for each buff and its
+-- time left. Hidden with none, and at max level. It stops short of the bar column.
+Cur.XP_GAP, Cur.XP_H = 10, 16
+function Cur.XPChip(f)
+	local c = CreateFrame("Frame", nil, f)
+	c:SetHeight(Cur.XP_H)
+	c:SetPoint("LEFT", f.kicker, "RIGHT", Cur.XP_GAP, 0)
+	c:EnableMouse(true)
+	c.bg = c:CreateTexture(nil, "BACKGROUND")
+	c.bg:SetAllPoints()
+	c.bg:SetColorTexture(0.24, 0.86, 0.42, 0.16)
+	c.edge = c:CreateTexture(nil, "BORDER")   -- a 2 px green tick on the left, the "full" colour: a bonus, not a state
+	c.edge:SetPoint("TOPLEFT")
+	c.edge:SetPoint("BOTTOMLEFT")
+	c.edge:SetWidth(2)
+	c.edge:SetColorTexture(0.24, 0.86, 0.42, 0.9)
+	c.text = Wg.Text(c, "label", nil, 11)
+	c.text:SetPoint("LEFT", 7, 0)
+	c.text:SetTextColor(0.66, 0.95, 0.74)
+	c:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_NONE")   -- under the tag, its left edge, clear of the tag's own text
+		GameTooltip:ClearAllPoints()
+		GameTooltip:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -4)
+		GameTooltip:AddLine("XP buffs")
+		for _, line in ipairs(ns.XPBuffs.TipLines(ns.XPBuffs.Current(), GetTime())) do
+			GameTooltip:AddLine(line[1] .. "|cffa8f2bc  ·  " .. line[2] .. "|r", 1, 1, 1)
+		end
+		GameTooltip:Show()
+	end)
+	c:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	c:Hide()
+	return c
+end
+
+-- Fill the chip from the current XP buffs; returns its text (nil when hidden).
+function Cur.UpdateXP(f, me)
+	local xb = ns.XPBuffs
+	local text = xb and not (me and me.atMax) and xb.ChipText(xb.Current(), GetTime()) or nil
+	f.xp:SetShown(text ~= nil)
+	if not text then return nil end
+	local room = Wg.COL.bar - Wg.COL.text - f.kicker:GetStringWidth() - Cur.XP_GAP - 14 - 10
+	Wg.Fit(f.xp.text, text, room)
+	f.xp:SetWidth(f.xp.text:GetStringWidth() + 14)
+	return text
 end
 
 function Cur.Update(f)
@@ -63,6 +110,7 @@ function Cur.Update(f)
 		f.detail:SetText("")
 		f.pill:Hide()
 		f.ignored:Hide()
+		f.xp:Hide()
 		return
 	end
 	local d = ns.DB()
@@ -72,6 +120,7 @@ function Cur.Update(f)
 	local state = me.atMax and "max" or (pct >= 1 and "full") or (pct >= ns.Model.NEAR and "near") or (resting and "resting" or "outside")
 	Wg.SetPortrait(f.portrait, me, true, state)
 	f.name:SetText(St.ClassText(me.class, me.full or "?") .. "|cffd4c4a8  ·  Lv " .. (me.level or "?") .. "|r")
+	Cur.UpdateXP(f, me)
 	local ignored = ns.MeIgnored()
 	f.pill:SetShown(not ignored)
 	f.ignored:SetShown(ignored)

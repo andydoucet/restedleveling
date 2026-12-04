@@ -89,6 +89,7 @@ Verified in game: not yet (the desk runs the in-game matrix). Unverified here: 0
 | global | `UnitClass` | doc | doc |  |
 | global | `UnitFactionGroup` | doc | doc |  |
 | global | `UnitGUID` | doc | doc |  |
+| global | `UnitIsDeadOrGhost` | doc | used |  |
 | global | `UnitLevel` | doc | used |  |
 | global | `UnitName` | doc | doc |  |
 | global | `UnitNameUnmodified` | doc | doc | yes |
@@ -124,6 +125,7 @@ Verified in game: not yet (the desk runs the in-game matrix). Unverified here: 0
 | field | `C_Item.GetItemNameByID` | doc | doc |  |
 | field | `C_SkillInfo.GetNumSkillLines` | doc | - |  |
 | field | `C_SkillInfo.GetSkillLineInfo` | doc | - |  |
+| field | `C_Spell.GetSpellDescription` | doc | doc | yes |
 | field | `C_Spell.GetSpellName` | doc | doc | yes |
 | field | `C_Texture.GetAtlasInfo` | doc | doc | yes |
 | field | `C_Timer.After` | doc | doc |  |
@@ -134,6 +136,7 @@ Verified in game: not yet (the desk runs the in-game matrix). Unverified here: 0
 | field | `C_Traits.GetEntryInfo` | doc | doc | yes |
 | field | `C_Traits.GetNodeInfo` | doc | doc | yes |
 | field | `C_Traits.GetTreeNodes` | doc | doc | yes |
+| field | `C_UnitAuras.GetAuraDataByIndex` | doc | doc | yes |
 | field | `C_UnitAuras.GetPlayerAuraBySpellID` | doc | doc | yes |
 | field | `Settings.RegisterAddOnCategory` | used | used | yes |
 | field | `Settings.RegisterCanvasLayoutCategory` | used | used | yes |
@@ -274,6 +277,7 @@ Verified in game: not yet (the desk runs the in-game matrix). Unverified here: 0
 | method | `UnregisterEvent` | doc | doc |  |
 | event | `ADDON_LOADED` | doc | doc |  |
 | event | `ANCHOR_BOTTOM` | used | used |  |
+| event | `ANCHOR_NONE` | used | used |  |
 | event | `ANCHOR_RIGHT` | used | used |  |
 | event | `ANCHOR_TOP` | used | used |  |
 | event | `ARTWORK` | used | used |  |
@@ -292,6 +296,7 @@ Verified in game: not yet (the desk runs the in-game matrix). Unverified here: 0
 | event | `ESCAPE` | used | used |  |
 | event | `FULLSCREEN_DIALOG` | used | used |  |
 | event | `GROUP_ROSTER_UPDATE` | doc | doc |  |
+| event | `HELPFUL` | used | used |  |
 | event | `HIGHLIGHT` | used | used |  |
 | event | `HORIZONTAL` | used | used |  |
 | event | `IN_OUT` | used | used |  |
@@ -314,12 +319,14 @@ Verified in game: not yet (the desk runs the in-game matrix). Unverified here: 0
 | event | `SCREENSHOT_FAILED` | doc | doc |  |
 | event | `SCREENSHOT_SUCCEEDED` | doc | doc |  |
 | event | `SKILL_LINES_CHANGED` | doc | doc |  |
+| event | `SPELL_TEXT_UPDATE` | doc | doc |  |
 | event | `TIME_PLAYED_MSG` | doc | doc |  |
 | event | `TOOLTIP` | used | used |  |
 | event | `TOPLEFT` | used | used |  |
 | event | `TOPRIGHT` | used | used |  |
 | event | `TRAIT_CONFIG_UPDATED` | doc | doc |  |
 | event | `UI_SCALE_CHANGED` | doc | doc |  |
+| event | `UNIT_AURA` | doc | doc |  |
 | event | `UPDATE_EXHAUSTION` | doc | doc |  |
 | event | `WELCOME` | used | used |  |
 | event | `WHISPER` | used | used |  |

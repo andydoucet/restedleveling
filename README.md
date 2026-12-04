@@ -27,7 +27,9 @@ resting.
 
 - **Alerts, never popups.** Logging out outside an inn or city: a banner, a sound and a chat line ("move to cancel").
   A strip under the Esc menu while you're not resting. "Out of rested, next up: Le Nette (full)." Alts filling up,
-  a login digest, sleeping bag ready. Click to dismiss, right-click to turn that kind off (`/rlvl alerts`).
+  a login digest, sleeping bag ready. XP buffs (sleeping bag, food, anything whose text says "experience"): a toast a
+  few minutes before one ends and when it wears off, and a "+3% XP · 1h 12m" tag on NOW PLAYING. Click to dismiss,
+  right-click to turn that kind off (`/rlvl alerts`).
 
   ![Alerts](docs/screenshots/alerts.png)
 
@@ -65,7 +67,7 @@ Limits (the game's, not the addon's):
 ## Commands
 
 `/rlvl` (or `/restedleveling`) opens the window. `/rlvl help` lists the rest: `list`, `target <level|off>`,
-`ignore|unignore <name>` (`hide|show` too), `account <label>`, `link <Name>`, `sync`, `alerts [kind]`, `options`, `move`, `minimap`,
+`ignore|unignore <name>` (`hide|show` too), `account <label>`, `link <Name>`, `sync`, `alerts [kind]`, `low <5-50>`, `xpwarn <1-15>`, `options`, `move`, `minimap`,
 `ranks <0-5>`.
 
 ## How the numbers work

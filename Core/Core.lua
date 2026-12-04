@@ -10,9 +10,10 @@ function ns.Fire(event, ...) ns.callbacks:Fire(event, ...) end
 
 local DB_VERSION = 3
 local DEFAULTS = {
-	style = "auto", compact = false, showGrey = true, minimap = { hide = false }, lowPct = 10,
+	style = "auto", compact = false, showGrey = true, minimap = { hide = false }, lowPct = 10, xpWarnMin = 5,
 }
 ns.LOW_MIN, ns.LOW_MAX = 5, 50   -- the low-rest warning threshold, % of a full bar left
+ns.XPWARN_MIN, ns.XPWARN_MAX = 1, 15   -- the "XP buff ends in N min" warning, minutes left (1.5)
 
 local POSITION_KEYS = { banner = true, toasts = true, menu = true, settings = true }   -- settings: our Settings window
 local POINTS = { TOP = true, BOTTOM = true, LEFT = true, RIGHT = true, CENTER = true, TOPLEFT = true, TOPRIGHT = true,
@@ -57,6 +58,11 @@ function ns.DB()
 	-- v2 (ILL-1272): the low-rest threshold (whole %, 5..50) and the account filter (nil = all, "mine", or an id).
 	local low = tonumber(d.opts.lowPct)
 	d.opts.lowPct = low and U.Clamp(math.floor(low + 0.5), ns.LOW_MIN, ns.LOW_MAX) or DEFAULTS.lowPct
+	-- 1.5: XP buffs. The warning's minutes, the verdict per aura spell id (true: it raises XP; false: it doesn't; a
+	-- description not loaded yet is never cached) and every XP buff seen, by spell id: { name, desc, duration }.
+	local xpw = tonumber(d.opts.xpWarnMin)
+	d.opts.xpWarnMin = xpw and U.Clamp(math.floor(xpw + 0.5), ns.XPWARN_MIN, ns.XPWARN_MAX) or DEFAULTS.xpWarnMin
+	d.xpVerdicts, d.xpBuffsSeen = tbl(d.xpVerdicts), tbl(d.xpBuffsSeen)
 	-- Notification positions (Alerts/Move.lua): only usable entries are kept.
 	if type(d.positions) ~= "table" then d.positions = nil end
 	for k, pos in pairs(d.positions or {}) do

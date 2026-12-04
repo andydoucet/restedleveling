@@ -14,6 +14,8 @@ Ru.KINDS = {
 	filled  = { label = "An alt filled up while you play" },
 	digest  = { label = "Login digest in chat" },
 	bag     = { label = "Cozy Sleeping Bag ready" },
+	xpbuff_low  = { label = "XP buff ending soon" },   -- 1.5 (Alerts/XPBuffs.lua): food, sleeping bag, any XP buff
+	xpbuff_gone = { label = "XP buff wore off" },
 }
 Ru.LOW = 0.10   -- default "low": 10% of the cap left (d.opts.lowPct overrides it, 5..50)
 

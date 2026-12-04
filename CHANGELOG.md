@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+v1.5.0 (ILL-1299 follow-up), XP buffs and a clearer timeline:
+
+- Any buff that raises the XP you earn is now tracked: the Cozy Sleeping Bag's Well-Rested, a food buff, or any
+  other aura whose description mentions experience (Forever's own included, found by reading the spell's text).
+- A few minutes before a timed XP buff ends you get a toast and a chat line, "Hearty Feast ends in 5 min", once per
+  application. Choose how many minutes (1 to 15, default 5) in Settings, or with `/rlvl xpwarn <minutes>`.
+- When one wears off you get "Hearty Feast wore off". For the sleeping bag it says "Sleeping bag buff wore off · lie
+  down again for +3% XP" when the bag is ready, or when it will be ("ready in 34m"). Eating again before it runs out,
+  dying and loading screens don't count as wearing off.
+- These alerts wait until you leave combat, never mention an ignored character, and each has its own switch ("XP buff
+  ending soon", "XP buff wore off", both on). Right-click one to dismiss it or turn that kind off, like every alert.
+- NOW PLAYING shows a small green tag next to its heading while you have an XP buff: "+3% XP · 1h 12m" (the
+  bonuses added up and the soonest end). Hover it for each buff and its time left. Buffs with no end, such as
+  Discoverer's Delight, are shown there but never alerted.
+- Timeline: the end of a lane also says the time left where that helps tell lanes apart: "Sun 6 · 2d 1h" on the
+  first two, and on any lane that ends on the same day as the one before or after it. A label too long for the room
+  at the right edge moves inside, over the end of its bar.
+- Timeline: when the days run into a new month, its first label names the month ("Dec 1"), and a lane end or the
+  heading in another month than today reads "Tue 1 Dec".
+- Timeline: the percent column has a heading, RESTED.
+
 ## 1.4.2 (2026-12-04)
 
 v1.4.2 (ILL-1299 follow-up), a timeline that says something:

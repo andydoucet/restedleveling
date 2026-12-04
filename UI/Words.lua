@@ -33,18 +33,27 @@ function Wd.When(ts, now, dateFn)
 end
 
 -- A fill moment, short, for the timeline: "Sun 06:22" within the next 48 hours (the hour matters), "Sun 6" past that
--- (the day is enough). The timeline's lane ends and its heading use the same words.
+-- (the day is enough), "Tue 1 Dec" when that day is in another month than today's. The timeline's lane ends and its
+-- heading use the same words.
 function Wd.ShortWhen(ts, now, dateFn)
 	dateFn = dateFn or date
 	ts = math.floor(ts)
 	local t = dateFn("*t", ts)
 	if ts - now < 48 * 3600 then return ("%s %02d:%02d"):format(DAYS[t.wday], t.hour, t.min) end
+	local today = dateFn("*t", now)
+	if t.month ~= today.month or t.year ~= today.year then return ("%s %d %s"):format(DAYS[t.wday], t.day, MONTHS[t.month]) end
 	return ("%s %d"):format(DAYS[t.wday], t.day)
 end
--- The day a timeline axis tick starts: "Sat 5".
-function Wd.DayLabel(ts, dateFn)
+-- The day a timeline axis tick starts: "Sat 5", or with `month` the month instead of the weekday: "Dec 1" (the first
+-- tick shown in a new month).
+function Wd.DayLabel(ts, dateFn, month)
 	local t = (dateFn or date)("*t", ts)
-	return ("%s %d"):format(DAYS[t.wday], t.day)
+	return ("%s %d"):format(month and MONTHS[t.month] or DAYS[t.wday], t.day)
+end
+-- A moment's calendar day as a number (20261201), to tell two moments on the same day.
+function Wd.DayKey(ts, dateFn)
+	local t = (dateFn or date)("*t", math.floor(ts))
+	return t.year * 10000 + t.month * 100 + t.day
 end
 
 -- How much longer until fully rested, in real time, everywhere a character's rest shows (one formatter):
