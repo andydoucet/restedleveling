@@ -15,6 +15,7 @@ ns.XPBuffs = X
 -- Known XP buffs by spell id: { pct, bag }. Well-Rested is the Cozy Sleeping Bag's (Snapshot's BAG_SPELL).
 X.KNOWN = { [429959] = { pct = 3, bag = true } }
 X.REFRESH = 2       -- gone and back within this many seconds: a refresh, not a wear-off
+X.SLACK = 10        -- a buff that vanishes this close to its end time wore off on its own
 X.MAX_AURAS = 40
 X.BAG_PCT = 3
 
@@ -111,10 +112,15 @@ function X.Scan()
 	local out = {}
 	local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
 	if not get then return out end
+	X.unreadable = 0
 	for i = 1, X.MAX_AURAS do
-		local a = U.Call(get, "player", i, "HELPFUL")
-		if type(a) ~= "table" then break end
+		local ok, a = pcall(get, "player", i, "HELPFUL")
+		-- An error or an unreadable slot is NOT the end of the list (stopping there dropped every buff after it and
+		-- reported them worn off); only a clean nil is.
+		if ok and a == nil then break end
+		if not ok or type(a) ~= "table" then a = {} end
 		local id = U.Num(a.spellId)
+		if not id then X.unreadable = X.unreadable + 1 end   -- secret/hidden: it could be one of ours
 		if id then
 			local yes, desc = X.Verdict(id, d)
 			if yes == nil then
@@ -138,6 +144,26 @@ function X.Scan()
 		end
 	end
 	return out
+end
+
+-- Whether spell `id` is still on the player, asked directly (not through the index scan). true / false, or nil when
+-- the client can't say (no API, or the answer is unreadable).
+function X.StillOn(id)
+	local f = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
+	if type(f) ~= "function" then return nil end
+	local ok, a = pcall(f, id)
+	if not ok then return nil end
+	if a == nil then return false end
+	return true   -- any answer at all, even with unreadable fields, means it's there
+end
+
+-- The last few wear-off decisions, kept in the saved data so the desk can read what the real client did.
+local function note(b, verdict, why)
+	local d = ns.DB()
+	d.xpGoneLog = d.xpGoneLog or {}
+	table.insert(d.xpGoneLog, 1, { id = b.id, name = b.name, left = math.floor((b.expires or 0) - GetTime()),
+		verdict = verdict, why = why, unreadable = X.unreadable or 0, at = time() })
+	while #d.xpGoneLog > 20 do table.remove(d.xpGoneLog) end
 end
 
 local function inCombat()
@@ -177,6 +203,7 @@ function X.Message(kind, b, now)
 			text .. (pct and (" (" .. pct .. ")") or "") .. "."
 	end
 	if X.active[b.id] then return nil end   -- back on: a refresh
+	if X.StillOn(b.id) then return nil end   -- still on you (a scan that couldn't read it): not gone
 	if b.bag then
 		local again, ready = bagAgain()
 		if ready then ns.DB().bagReminded = true end   -- this says it: no second "Sleeping bag ready" toast
@@ -205,6 +232,7 @@ end
 function X.Flush()
 	local q = X.queue
 	X.queue = {}
+	if #q > 0 then X.Update() end   -- what's on you now, before saying anything wore off
 	for _, item in ipairs(q) do X.Alert(item[1], item[2]) end
 end
 
@@ -226,8 +254,22 @@ end
 -- unless its time was up, and not when it is back within X.REFRESH seconds (a refresh).
 local function gone(b, zoned)
 	if dead() then return end
-	local natural = b.expires <= GetTime() + 1
+	local natural = b.expires <= GetTime() + X.SLACK
 	if zoned and not natural then return end
+	if not natural then
+		-- Time left on the clock, so it was clicked off, or the scan just couldn't see it (Forever hides some aura
+		-- data, in combat especially). Only a direct lookup that says "not on you", from a scan that read every aura,
+		-- counts as removed; anything else keeps tracking it.
+		local still = X.StillOn(b.id)
+		if still ~= false or (X.unreadable or 0) > 0 then
+			note(b, "kept", still == nil and "no direct answer" or (still and "still on" or "unreadable scan"))
+			if still ~= false then X.active[b.id] = b end   -- keep the timer we know
+			return
+		end
+		note(b, "removed", "direct lookup: gone")
+	else
+		note(b, "expired", "timer ran out")
+	end
 	if b.bag then X.bagGoneAt = GetTime() end
 	C_Timer.After(X.REFRESH, function()
 		X.Update()
@@ -262,11 +304,13 @@ function X.Update(quiet, zoned)
 			end
 		end
 	end
+	local missing = {}
 	for id, b in pairs(X.active) do
-		if not seen[id] then
-			X.active[id] = nil
-			if not quiet then gone(b, zoned) end
-		end
+		if not seen[id] then missing[#missing + 1] = b end
+	end
+	for _, b in ipairs(missing) do   -- after the walk: gone() may put one back (still on, scan couldn't read it)
+		X.active[b.id] = nil
+		if not quiet then gone(b, zoned) end
 	end
 	if not quiet then X.CheckLow(now) end
 	if X.Retrying() and not X.retry then   -- a description still loading: ask again shortly, a few times
