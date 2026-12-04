@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 (2026-12-04)
 
 v1.5.0 (ILL-1299 follow-up), XP buffs and a clearer timeline:
 
