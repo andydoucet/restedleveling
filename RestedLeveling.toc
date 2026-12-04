@@ -54,6 +54,7 @@ Alerts\Menu.lua
 Alerts\Alerts.lua
 Alerts\Move.lua
 Alerts\Bag.lua
+Alerts\XPBuffs.lua
 
 Broker.lua
 Options.lua

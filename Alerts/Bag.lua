@@ -40,6 +40,7 @@ function B.Check()
 	local state = B.State()
 	if state ~= "ready" then d.bagReminded = nil return end
 	if d.bagReminded or not ns.Rules.Enabled(d, "bag") then return end
+	if ns.XPBuffs and ns.XPBuffs.BagHolding() then return end   -- "Sleeping bag buff wore off" is saying it (1.5)
 	local ctx = ns.Alerts.Context()
 	if ctx.atMax or (ctx.target and ctx.level and ctx.level >= ctx.target) then return end
 	if U.Call(UnitAffectingCombat, "player") or U.Call(IsInInstance) then return end

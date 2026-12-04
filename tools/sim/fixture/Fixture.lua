@@ -17,7 +17,7 @@ if RLFIX_CASE == "v112" or RLFIX_CASE == "many" or RLFIX_CASE == "few" then   --
 	RLFIX = { rested = 260, xp = 40100, xpMax = 93800, level = 48, resting = false, first = "Le", surname = "Jette",
 		race = "Gnome", class = "WARRIOR", zone = "Feralas", subzone = "The Twin Colossals", bind = "Feathermoon Stronghold" }
 end
-if RLFIX_CASE == "t142" or RLFIX_CASE == "t142two" or RLFIX_CASE == "t142cap" then
+if RLFIX_CASE == "t142" or RLFIX_CASE == "t142two" or RLFIX_CASE == "t142cap" or RLFIX_CASE == "x150" then
 	-- 1.4.2 timeline: logged in on Le Zette, out in Westfall (the logged-in character has its own strip, not a lane)
 	RLFIX = { rested = 3100, xp = 5200, xpMax = 12400, level = 14, resting = false, first = "Le", surname = "Zette",
 		race = "Human", class = "WARRIOR", zone = "Westfall", subzone = "Jangolode Mine", bind = "Sentinel Hill" }
@@ -224,7 +224,7 @@ if RLFIX_CASE == "many" or RLFIX_CASE == "few" then
 			peers = { [B] = { name = "Le Bankken", seen = T0 - 3 * H, lastSync = T0 - 3 * H, label = "#3" } } },
 		chars = chars }
 end
-if RLFIX_CASE == "t142" or RLFIX_CASE == "t142two" or RLFIX_CASE == "t142cap" then
+if RLFIX_CASE == "t142" or RLFIX_CASE == "t142two" or RLFIX_CASE == "t142cap" or RLFIX_CASE == "x150" then
 	-- 1.4.2 timeline (ILL-1299 follow-up). "t142": Andy's 1.4.1 timeline screenshot: Le Beouf 79% (full in about 2d 1h),
 	-- Le Jedde 76% (2d 8h), Le Jette, Le Nette and Le Pette about 20% (8 days), Jacques Hammer logged out in
 	-- the wild. "t142two": two characters, both full inside three days. "t142cap": a learned slower rate (0.75), so a
@@ -291,5 +291,48 @@ if RLFIX_CASE == "look" or RLFIX_CASE == "v112" then
 	idx.GetTextureFileID = function(self, ...)
 		if self.rlStand then return -18422 end
 		return fileID and fileID(self, ...)
+	end
+end
+if RLFIX_CASE == "x150" then
+	-- 1.5 XP buffs (ILL-1299 follow-up): the t142 roster (its timeline runs from Tue 24 Nov into December), plus the
+	-- player's helpful auras from RLXP, which scenes fill and then fire UNIT_AURA: { id, name, icon, duration, expires
+	-- (GetTime), desc }. A Cozy Sleeping Bag in the bags, off cooldown. Only these game reads are replaced.
+	RLXP = {}
+	local auras, spell = C_UnitAuras, C_Spell
+	local byIndex, desc = auras.GetAuraDataByIndex, spell and spell.GetSpellDescription
+	auras.GetAuraDataByIndex = function(unit, i, filter)
+		if unit == "player" and filter == "HELPFUL" then
+			local a = RLXP[i]
+			return a and { spellId = a.id, name = a.name, icon = a.icon, duration = a.duration, expirationTime = a.expires } or nil
+		end
+		return byIndex(unit, i, filter)
+	end
+	local byID = auras.GetPlayerAuraBySpellID
+	auras.GetPlayerAuraBySpellID = function(id)
+		for _, a in ipairs(RLXP) do
+			if a.id == id then return { spellId = a.id, name = a.name, duration = a.duration, expirationTime = a.expires } end
+		end
+		return byID and byID(id)
+	end
+	if spell then
+		spell.GetSpellDescription = function(id)
+			for _, a in ipairs(RLXP) do if a.id == id and a.desc then return a.desc end end
+			return desc and desc(id)
+		end
+	end
+	if C_Container then
+		C_Container.GetContainerNumSlots = function(bag) return bag == 0 and 1 or 0 end
+		C_Container.GetContainerItemID = function(bag, slot) return (bag == 0 and slot == 1) and 211527 or nil end
+		C_Container.GetItemCooldown = function() return 0, 0, 1 end
+	end
+	if C_Item then C_Item.GetItemNameByID = function(id) return id == 211527 and "Cozy Sleeping Bag" or nil end end
+	-- Scenes call this: a 5% feast with 1h 12m left and the bag's 3% Well-Rested with 1h 41m left.
+	function RLBuffs()
+		local now = GetTime()
+		RLXP[1] = { id = 900001, name = "Hearty Feast", icon = "Interface\\Icons\\Spell_Misc_Food", duration = 3600,
+			expires = now + 72 * 60 + 20, desc = "Experience gained from killing monsters increased by 5% for 1 hour." }
+		RLXP[2] = { id = 429959, name = "Well-Rested", icon = "Interface\\Icons\\INV_Misc_Bag_08", duration = 7200,
+			expires = now + 101 * 60 + 20, desc = "Experience gained increased by 3%." }
+		FireEvent("UNIT_AURA", "player")
 	end
 end

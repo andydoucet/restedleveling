@@ -7,7 +7,8 @@ local St, Wg = ns.Style, ns.Widgets
 local A = ns.Alerts or {}
 ns.Alerts = A
 
-local SHORT = { logout = "logout", menu = "Esc-menu", outrest = "ran-out", filled = "filled-up", bag = "sleeping bag" }
+local SHORT = { logout = "logout", menu = "Esc-menu", outrest = "ran-out", filled = "filled-up", bag = "sleeping bag",
+	xpbuff_low = "XP-buff ending", xpbuff_gone = "XP-buff wore-off" }
 
 -- The right-click menu: two choices, flush under the alert, gone on a choice or after 6 s. Disabling keeps the
 -- menu up for 6 s as "<Kind> warnings off · Undo · Options".

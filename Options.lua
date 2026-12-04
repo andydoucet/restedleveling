@@ -29,7 +29,7 @@ O.SWITCHES = {
 		get = function(d) return d.opts.elvuiWindow == "own" end, set = function(d, v) d.opts.elvuiWindow = v and "own" or nil end,
 		tip = "With ElvUI: Rested Leveling's own oak frame instead of the ElvUI skin" },
 }
-for _, kind in ipairs({ "logout", "menu", "outrest", "lowrest", "filled", "digest", "bag" }) do
+for _, kind in ipairs({ "logout", "menu", "outrest", "lowrest", "filled", "digest", "bag", "xpbuff_low", "xpbuff_gone" }) do
 	O.SWITCHES[#O.SWITCHES + 1] = { key = "alert_" .. kind, label = Ru.KINDS[kind].label, alert = true,
 		get = function(d) return not d.alertsOff[kind] end, set = function(d, v) d.alertsOff[kind] = (not v) or nil end }
 end
@@ -61,12 +61,22 @@ end
 function O.ShowLow(sl)
 	local pct = ns.DB().opts.lowPct
 	sl.value:SetText(O.LowText(pct))
-	local w = math.max(1, (sl:GetWidth() - 2) * (pct - ns.LOW_MIN) / (ns.LOW_MAX - ns.LOW_MIN))
-	sl.fill:SetWidth(w)
-	sl.knob:ClearAllPoints()
-	sl.knob:SetPoint("CENTER", sl, "LEFT", 1 + w, 0)
+	O.Place(sl, pct)
 end
 function O.LowText(pct) return ("Warn when under %d%% of a full bar is left"):format(pct) end
+
+-- The XP buff warning: whole minutes before a timed XP buff ends (1..15).
+function O.SetXPWarn(v)
+	local n = tonumber(v)
+	if not n then return end
+	ns.DB().opts.xpWarnMin = U.Clamp(math.floor(n + 0.5), ns.XPWARN_MIN, ns.XPWARN_MAX)
+end
+function O.ShowXPWarn(sl)
+	local m = ns.DB().opts.xpWarnMin
+	sl.value:SetText(O.XPWarnText(m))
+	O.Place(sl, m)
+end
+function O.XPWarnText(m) return ("Warn %d min before a food, sleeping bag or other XP buff ends"):format(m) end
 
 -- Every page on screen, after any change (a hidden page fills itself on show). Guarded: a slider set here fires its
 -- own OnValueChanged, which comes back here.
@@ -228,19 +238,16 @@ local function fillIgnored(p)
 	s:SetHeight(#list == 0 and (30 + s.none:GetStringHeight()) or (24 + #list * O.IGNORED_ROW))
 end
 
-local function alerts(p)
-	local list = {}
-	for _, sw in ipairs(O.SWITCHES) do if sw.alert then list[#list + 1] = sw end end
-	local s = section(p, "Alerts", 0)
-	local y = switches(p, s, list, -22)
-	p.lowLabel = words(s, "Low rest warning", St.SECOND)
-	p.lowLabel:SetPoint("TOPLEFT", 4, y - 10)
-	-- the threshold: a slider, 5 to 50%, after its label, with its ends and the value in words beside it
+-- A threshold slider after its label, with its ends and the value in words under it. spec: { min, max, ends (format
+-- for the end labels), show (fills the value line), set (saves a value) }.
+local function slider(p, s, label, y, spec)
+	local lab = words(s, label, St.SECOND)
+	lab:SetPoint("TOPLEFT", 4, y)
 	local sl = CreateFrame("Slider", nil, s, "BackdropTemplate")
 	sl:SetOrientation("HORIZONTAL")
 	sl:SetSize(180, 14)
-	sl:SetPoint("LEFT", p.lowLabel, "RIGHT", 46, 0)
-	sl:SetMinMaxValues(ns.LOW_MIN, ns.LOW_MAX)
+	sl:SetPoint("LEFT", lab, "RIGHT", 46, 0)
+	sl:SetMinMaxValues(spec.min, spec.max)
 	sl:SetValueStep(1)
 	sl:SetObeyStepOnDrag(true)
 	St.Slider(sl)
@@ -254,20 +261,47 @@ local function alerts(p)
 	sl.knob = sl.over:CreateTexture(nil, "OVERLAY", nil, 1)   -- a visible thumb at the value, on any skin
 	sl.knob:SetColorTexture(0.98, 0.88, 0.60, 1)
 	sl.knob:SetSize(6, 20)
-	for i, v in ipairs({ ns.LOW_MIN, ns.LOW_MAX }) do
-		local e = words(s, v .. "%", St.MUTED)
+	for i, v in ipairs({ spec.min, spec.max }) do
+		local e = words(s, spec.ends:format(v), St.MUTED)
 		e:SetPoint(i == 1 and "RIGHT" or "LEFT", sl, i == 1 and "LEFT" or "RIGHT", i == 1 and -6 or 6, 0)
 	end
 	sl.value = words(s, "", St.SECOND)
-	sl.value:SetPoint("TOPLEFT", p.lowLabel, "BOTTOMLEFT", 0, -8)
+	sl.value:SetPoint("TOPLEFT", lab, "BOTTOMLEFT", 0, -8)
+	sl.spec = spec
 	sl:SetScript("OnValueChanged", function(self, v)
-		if O.refreshing then O.ShowLow(self) return end   -- being filled from the saved value: nothing to write back
-		O.SetLow(v)
-		O.ShowLow(self)
+		if O.refreshing then spec.show(self) return end   -- being filled from the saved value: nothing to write back
+		spec.set(v)
+		spec.show(self)
 		O.RefreshAll()
 	end)
-	p.low = sl
-	s:SetHeight(-y + 54)
+	return sl, lab
+end
+
+-- The gold fill and thumb at `v` of a slider's range.
+local function place(sl, v)
+	local w = math.max(1, (sl:GetWidth() - 2) * (v - sl.spec.min) / (sl.spec.max - sl.spec.min))
+	sl.fill:SetWidth(w)
+	sl.knob:ClearAllPoints()
+	sl.knob:SetPoint("CENTER", sl, "LEFT", 1 + w, 0)
+end
+O.Place = place
+
+local function alerts(p)
+	local list = {}
+	for _, sw in ipairs(O.SWITCHES) do if sw.alert then list[#list + 1] = sw end end
+	local s = section(p, "Alerts", 0)
+	local y = switches(p, s, list, -22)
+	-- the thresholds: low rest, 5 to 50% of a full bar; an XP buff's warning, 1 to 15 minutes before it ends
+	p.low, p.lowLabel = slider(p, s, "Low rest warning", y - 10,
+		{ min = ns.LOW_MIN, max = ns.LOW_MAX, ends = "%d%%", show = function(sl) O.ShowLow(sl) end, set = O.SetLow })
+	p.xpWarn, p.xpWarnLabel = slider(p, s, "XP buff warning", y - 64,
+		{ min = ns.XPWARN_MIN, max = ns.XPWARN_MAX, ends = "%dm", show = function(sl) O.ShowXPWarn(sl) end, set = O.SetXPWarn })
+	local col = math.max(p.lowLabel:GetStringWidth(), p.xpWarnLabel:GetStringWidth()) + 46   -- one column for both
+	for _, pair in ipairs({ { p.low, p.lowLabel }, { p.xpWarn, p.xpWarnLabel } }) do
+		pair[1]:ClearAllPoints()
+		pair[1]:SetPoint("LEFT", pair[2], "LEFT", col, 0)
+	end
+	s:SetHeight(-y + 108)
 end
 
 -- Positions: unlock the notifications to drag them (move mode), lock them again, or put them back.
@@ -373,6 +407,8 @@ function O.Refresh(p)
 	fillIgnored(p)
 	p.low:SetValue(d.opts.lowPct)
 	O.ShowLow(p.low)
+	p.xpWarn:SetValue(d.opts.xpWarnMin)
+	O.ShowXPWarn(p.xpWarn)
 	local on = ns.Move.Active()
 	p.lock:SetTexture(St.MEDIA .. (on and "unlock" or "lock"))
 	p.move:SetLabel(on and "Lock notifications" or "Unlock notifications")
@@ -450,6 +486,8 @@ local function elvOptions()
 			end },
 		lowPct = { order = 4, type = "range", name = "Low rest warning (% of a full bar left)", min = ns.LOW_MIN,
 			max = ns.LOW_MAX, step = 1, get = function() return ns.DB().opts.lowPct end, set = function(_, v) O.SetLow(v) end },
+		xpWarnMin = { order = 4.5, type = "range", name = "XP buff warning (minutes before it ends)", min = ns.XPWARN_MIN,
+			max = ns.XPWARN_MAX, step = 1, get = function() return ns.DB().opts.xpWarnMin end, set = function(_, v) O.SetXPWarn(v) end },
 	}
 	for i, sw in ipairs(O.SWITCHES) do
 		args[sw.key] = { order = 10 + i, type = "toggle", name = sw.label, desc = sw.tip, width = "full",
@@ -485,6 +523,15 @@ ns.slash.low = function(arg)
 end
 ns.slashHelp[#ns.slashHelp + 1] = "/rlvl accounts all|this|<label> - whose characters the roster shows"
 ns.slashHelp[#ns.slashHelp + 1] = "/rlvl low <5-50> - low rest warning threshold, % of a full bar"
+ns.slash.xpwarn = function(arg)
+	if not tonumber(arg) then
+		U.Print(("usage: /rlvl xpwarn <%d-%d>  (now %d min)"):format(ns.XPWARN_MIN, ns.XPWARN_MAX, ns.DB().opts.xpWarnMin))
+		return
+	end
+	O.SetXPWarn(arg)
+	U.Print(O.XPWarnText(ns.DB().opts.xpWarnMin) .. ".")
+end
+ns.slashHelp[#ns.slashHelp + 1] = "/rlvl xpwarn <1-15> - minutes before an XP buff ends to warn"
 ns.slash.scale = function(arg)
 	local n = tonumber(arg)
 	if not n then U.Print("usage: /rlvl scale <0.8 to 1.4>  (now " .. (ns.DB().opts.scale or 1) .. ")") return end

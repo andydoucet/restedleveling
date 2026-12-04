@@ -19,6 +19,7 @@ Tl.MAX_LANE_H = 46
 Tl.END_W = 92           -- right of the plot: room for a lane's end label ("Sun 06:22") or an arrow and its date
 Tl.STUB_W = 18          -- a not-resting lane's red stub from "now"
 Tl.LABEL_GAP = 8        -- the least space between two axis labels
+Tl.FLIP_UP = 8          -- a flipped end label sits this far above the lane's centre line (over the marker's top)
 
 -- Pure layout ---------------------------------------------------------------------------------------------------------
 
@@ -75,8 +76,12 @@ function Tl.Axis(now, span, plotW, widthFn, dateFn)
 	local stop = now + span
 	local m = dayStart(dayStart(now, dateFn) + 26 * H, dateFn)   -- the next midnight (+26 h then back: DST-safe)
 	local from, k = now, 0
+	local month = dateFn("*t", now).month
 	while m < stop do
-		ticks[#ticks + 1] = { frac = (m - now) / span, ts = m, label = Wd.DayLabel(m, dateFn) }
+		local mo = dateFn("*t", m).month
+		ticks[#ticks + 1] = { frac = (m - now) / span, ts = m, label = Wd.DayLabel(m, dateFn), month = mo,
+			monthLabel = Wd.DayLabel(m, dateFn, true), newMonth = mo ~= month }
+		month = mo
 		bands[#bands + 1] = { from = (from - now) / span, to = (m - now) / span, shade = k % 2 == 1 }
 		from, k = m, k + 1
 		m = dayStart(m + 26 * H, dateFn)
@@ -87,13 +92,22 @@ function Tl.Axis(now, span, plotW, widthFn, dateFn)
 	for _, tk in ipairs(ticks) do
 		tk.w = widthFn(tk.label)
 		tk.x = tk.frac * plotW + 3
-		widest = math.max(widest, tk.w)
+		widest = math.max(widest, tk.w, widthFn(tk.monthLabel))   -- either form fits the cadence
 	end
 	local step = 1
 	while step * dayPx < widest + Tl.LABEL_GAP do step = step + 1 end
 	local lastEnd, lastI = widthFn("Now") - 2, -math.huge   -- "Now" sits 2 px left of the now line
+	-- A new month: the first label shown in it names the month ("Dec 1", or "Dec 2" when the 1st is thinned out).
+	local named, monthOf = {}, nil
 	for i, tk in ipairs(ticks) do
-		tk.shown = i - lastI >= step and tk.x >= lastEnd + Tl.LABEL_GAP and tk.x + tk.w <= plotW + Tl.END_W - 6
+		local fits = function(w) return tk.x >= lastEnd + Tl.LABEL_GAP and tk.x + w <= plotW + Tl.END_W - 6 end
+		tk.shown = i - lastI >= step and fits(tk.w)
+		if tk.newMonth then monthOf = tk.month end
+		if tk.shown and monthOf == tk.month and not named[tk.month] then
+			local w = widthFn(tk.monthLabel)
+			if fits(w) then tk.label, tk.w, tk.isMonth = tk.monthLabel, w, true end
+			named[tk.month] = true
+		end
 		if tk.shown then lastEnd, lastI = tk.x + tk.w, i end
 	end
 	return { ticks = ticks, bands = bands, step = step }
@@ -107,6 +121,27 @@ function Tl.Label(lane, now, dateFn)
 	return Wd.ShortWhen(now + lane.left, now, dateFn)
 end
 
+-- Every lane's end label (lane.label), with the time left after it ("Sun 6 · 2d 1h") where it tells lanes apart: on
+-- the first two filling lanes, and on any filling lane whose day it shares with the lane before or after it.
+Tl.WITH_LEFT = 2
+function Tl.Labels(lanes, now, dateFn)
+	local filling = {}
+	for _, ln in ipairs(lanes) do
+		ln.label = Tl.Label(ln, now, dateFn)
+		if ln.left > 0 and not ln.still then
+			filling[#filling + 1] = ln
+			ln.day = Wd.DayKey(now + ln.left, dateFn)
+		end
+	end
+	for i, ln in ipairs(filling) do
+		local prev, nxt = filling[i - 1], filling[i + 1]
+		if i <= Tl.WITH_LEFT or (prev and prev.day == ln.day) or (nxt and nxt.day == ln.day) then
+			ln.label = ln.label .. " · " .. ns.Util.Duration(ln.left)
+		end
+	end
+	return lanes
+end
+
 -- Widgets -------------------------------------------------------------------------------------------------------------
 
 local function pool(list, i, make)
@@ -117,6 +152,7 @@ end
 local function hideFrom(list, n) for i = n, #list do list[i]:Hide() end end
 
 Tl.HINT = "Hover a lane for its exact time to full. Click it for the card."
+Tl.PCT_HEAD = "RESTED"
 Tl.DETAIL_H = 26   -- the fixed detail line under the chart
 -- The detail line for a lane: "Le Bankken  ·  Full in 19h 11m (today 23:12)  ·  1.4 levels banked  ·  Goldshire inn".
 function Tl.Detail(r, now)
@@ -192,6 +228,10 @@ function Tl.Create(parent, w)
 	f.order = Wg.Text(f, "label", nil, 12)   -- the lanes' order, named, so it never looks like the roster's
 	f.order:SetText("BY TIME TO FULL")
 	St.Color(f.order, St.MUTED)
+	f.pctHead = Wg.Text(f, "label", nil, 12)   -- over the lanes' "79%" column: how rested each is now
+	f.pctHead:SetText(Tl.PCT_HEAD)
+	f.pctHead:SetJustifyH("RIGHT")
+	St.Color(f.pctHead, St.MUTED)
 	f.detail = Wg.Text(f, "body", nil, 13)   -- the hovered lane's details: a fixed line under the chart
 	f.detail:SetPoint("BOTTOMLEFT", 8, 6)
 	f.detail:SetPoint("BOTTOMRIGHT", -8, 6)
@@ -257,7 +297,9 @@ local function drawAxis(f, now, span, plotTop, plotH, on)
 	f.nowLabel:SetPoint("BOTTOMLEFT", f, "TOPLEFT", x(f, 0) - 2, plotTop + 6)
 	f.order:ClearAllPoints()
 	f.order:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 8, plotTop + 6)
-	for _, t in ipairs({ f.nowLine, f.nowLabel, f.order }) do t:SetShown(on) end
+	f.pctHead:ClearAllPoints()   -- right-aligned with the lanes' percentages
+	f.pctHead:SetPoint("BOTTOMRIGHT", f, "TOPLEFT", Tl.LABEL_W - 18, plotTop + 6)
+	for _, t in ipairs({ f.nowLine, f.nowLabel, f.order, f.pctHead }) do t:SetShown(on) end
 end
 
 -- One lane: its bar to the full moment, the marker and its end label.
@@ -291,11 +333,18 @@ local function drawLane(f, l, ln, now)
 	l.marker:ClearAllPoints()
 	l.marker:SetPoint("CENTER", l, "LEFT", f.plotX + endX, cy)
 	l.marker:SetShown(not ln.beyond)
-	l.when:SetText(Tl.Label(ln, now))
+	l.when:SetText(ln.label or Tl.Label(ln, now))
 	if ln.still then l.when:SetTextColor(0.95, 0.45, 0.38) else l.when:SetTextColor(s.r * 0.5 + 0.45, s.g * 0.5 + 0.45, s.b * 0.5 + 0.4) end
 	l.when:ClearAllPoints()
 	local after = ln.beyond and (9 + 5) or 12   -- past the arrow cap, or past the marker
-	l.when:SetPoint("LEFT", l, "LEFT", f.plotX + endX + after, cy)
+	-- Too long for the room left of the lane's right edge: flipped inside, right-aligned over the bar's end, raised
+	-- clear of the bar and its marker.
+	l.flipped = f.plotX + endX + after + l.when:GetStringWidth() > f.laneW - 4
+	if l.flipped then
+		l.when:SetPoint("BOTTOMRIGHT", l, "LEFT", f.plotX + endX + (ln.beyond and 9 or 0), cy + Tl.FLIP_UP)
+	else
+		l.when:SetPoint("LEFT", l, "LEFT", f.plotX + endX + after, cy)
+	end
 	l.endX = endX
 end
 
@@ -303,6 +352,7 @@ end
 function Tl.Update(f, rows, now, h)
 	f:SetHeight(h)
 	local lanes, span = Tl.Lanes(rows)
+	Tl.Labels(lanes, now)
 	local n = math.min(#lanes, ns.Main.VISIBLE)
 	f.rows, f.now, f.span = rows, now, span
 	f.offset = math.max(0, math.min(f.offset or 0, #lanes - n))
