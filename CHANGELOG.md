@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+v1.4.2 (ILL-1299 follow-up), a timeline that says something:
+
+- The timeline is no longer a fixed 48 hours. It now runs from now to when your last resting character is full,
+  in whole days (at least 2, at most 12), so the bars no longer all stretch to the same edge.
+- Each bar ends when that character is full, with the day there ("Sun 6", or "Sun 06:22" within the next two
+  days), so the shortest bar is the one full soonest. A character already full is a green dot on Now. One that fills
+  after 12 days runs to the edge with an arrow and its date.
+- The axis has a tick and the day ("Sat 5") at each midnight, labelled every day or every second day so labels never
+  collide, with alternate days faintly banded. The night shading, the +12h/+24h labels and the "FULL AFTER 48h"
+  column are gone.
+- A character logged out in the wild gets a red lane with a short stub and "Not resting · log in and hearth"
+  instead of a date weeks away. These lanes sort after every filling character.
+- The heading reads "WHEN EACH IS FULL · Le Beouf full Sun 06:22" (whoever fills next).
+- Scrolling the timeline no longer redraws its axis.
+
 ## 1.4.1 (2026-12-02)
 
 v1.4.1, menus you can read:

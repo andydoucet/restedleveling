@@ -81,7 +81,23 @@ Main window (/rlvl, minimap button, datatext click):
 - Filters: hide character, target level, show max level. (v1.1: an account filter, all / this account / one
   linked account; rows from another account also carry an account tag.)
 - Compact mode: one line of coloured dots, hover for the row.
-- v1.1: 48h fill timeline (each alt as a lane, marker where it hits full), the main window's TIMELINE tab.
+- v1.1: fill timeline (each alt as a lane, marker where it hits full), the main window's TIMELINE tab.
+  v1.4.2 (ILL-1299 follow-up), "a timeline that says something":
+  - Span: from Now to the latest full moment among the filling lanes, rounded up to whole days, at least 2 and at
+    most 12. Full and not-resting lanes don't stretch it. A lane that fills after the 12-day cap runs to the edge
+    with an arrow and its date ("Mon 7") in the lane; there is no gutter column.
+  - Axis: a tick at each local midnight labelled with the day that starts there ("Sat 5"), "Now" in gold on the now
+    line. Labels are thinned to a regular cadence (every day, every 2nd, ...) so none comes closer to the next than
+    its own width plus 8 px, and none runs into "Now". Alternate days are faintly banded (weekends not special); no
+    night shading.
+  - Lanes: each bar ends exactly at its full moment (shortest bar = full soonest), in the state colour, with a
+    marker and a short label there: "Sun 06:22" within the next 48 hours, else the day ("Sun 6"). No empty track
+    past the bar. Already full: a green dot on Now and "Full". Not resting (logged out outside an inn or city): a
+    faint red lane, a short red stub and "Not resting · log in and hearth", sorted after every filling lane.
+  - Heading: "WHEN EACH IS FULL  ·  <soonest to fill> full <short time>"; the left column stays "BY TIME TO FULL".
+  - The axis is laid out once per (minute, span, lane height, style); a scroll step only moves the lanes.
+  - Who gets a lane is unchanged: every character with a projection except max level and ignored ones; the
+    logged-in character has its NOW PLAYING strip instead (ns.Rows leaves it out).
 
 Datatext / LDB text: "3 full | 2 resting | 1 outside", tooltip is the mini roster.
 

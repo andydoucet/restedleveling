@@ -235,8 +235,8 @@ function cases.the_timeline_shows_five_lanes_with_the_same_scrollbar()
 	T.eq(tl.bar.SetRange, Wg.SetScrollRange, "the roster's scrollbar widget")
 	T.eq(tl.bar.total, 13, "every lane in the range (the hero too: the timeline has no hero)")
 	T.eq(tl.bar:GetHeight(), 5 * tl.lanes[1]:GetHeight(), "the track runs the lanes' height")
-	T.ok(tl.plotX + tl.plotW + 18 + state.ns.Timeline.GUTTER - 10 <= tl:GetWidth() - Wg.SCROLL_W - Wg.SCROLL_GAP,
-		"the gutter's dates end left of the scrollbar")
+	T.ok(tl.plotX + tl.plotW + state.ns.Timeline.END_W <= tl:GetWidth() - Wg.SCROLL_W - Wg.SCROLL_GAP,
+		"the lanes' end labels end left of the scrollbar")
 	local first = tl.lanes[1].lane.row.c.full
 	tl.bar.__top = 500
 	cursor.y = 500 - tl.bar:GetHeight() + 2   -- the bottom of the track, under the thumb
